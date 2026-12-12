@@ -1,0 +1,34 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Privacy · Odds & Elements" description="How Odds & Elements handles your email and your birth details.">
+  <main class="doc">
+    <div class="wrap narrow">
+      <h1>Privacy, in plain words</h1>
+      <p class="soft">Last updated 12 December 2026</p>
+
+      <h2>What we collect</h2>
+      <p>When you join the Just in Case Club, we keep your email address and the time you signed up. If you join from your chart, we also keep your Day Master and favorable elements (for example, “Yin Water; Metal, Water”), so club notes can fit your chart. We never keep your birth date, time or place. Our web host, Netlify, also records technical details such as your IP address to block spam. The site uses no advertising or tracking cookies.</p>
+
+      <h2>What we use it for</h2>
+      <p>To tell you when the free chart opens, and to send occasional club notes. Nothing else. We never sell or rent your email.</p>
+
+      <h2>Where it is kept</h2>
+      <p>Sign-ups are stored with Netlify, a US company that hosts this site. When we start sending club notes, we will move the list to an email service and update this page to name it.</p>
+
+      <h2>Leaving or deleting your data</h2>
+      <p>Every club note will have an unsubscribe link. You can also write to <a href="mailto:hello@oddsandelements.com">hello@oddsandelements.com</a> at any time to leave, or to ask us to show you or delete what we hold. We will reply within 30 days.</p>
+
+      <h2>Your free chart</h2>
+      <p>To work out a chart we need your birth date, time and place, and the gender you choose. When you press “Show my chart”, these go once, over an encrypted connection, to our chart service on Cloudflare, a US company. It works out the chart in memory and sends it back. It does not store or log your birth details, and we never see them.</p>
+      <p>Cloudflare sees your IP address to stop anyone sending too many requests. We do not keep it.</p>
+      <p>Your browser remembers your last chart on your own device, so you can come back to it. Press “Forget my chart on this device” under your chart to remove it, or clear your browser’s site data.</p>
+    </div>
+  </main>
+</Base>
+<style>
+  .doc { padding: 120px 0 64px; }
+  .narrow { max-width: 680px; }
+  h1 { font-size: clamp(36px, 5vw, 56px); }
+  h2 { font-size: 26px; margin-top: 1.4em; }
+</style>

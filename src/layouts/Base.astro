@@ -1,0 +1,94 @@
+---
+import '@fontsource-variable/fraunces/soft.css';
+import '@fontsource-variable/instrument-sans/wght.css';
+import Pillars from '../components/Pillars.astro';
+
+const {
+  title = 'Odds & Elements · A little luck never hurts',
+  description = 'A gentle, plain-English home for Bazi, the Chinese birth chart. Opening soon. Join the Just in Case Club to hear first.',
+  noindex = false,
+} = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const og = new URL('/og.png', Astro.site);
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  {noindex && <meta name="robots" content="noindex" />}
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="theme-color" content="#F8F0EA" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Odds & Elements" />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content={og} />
+  <meta name="twitter:card" content="summary_large_image" />
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+    <a class="lockup" href="/" aria-label="Odds & Elements, home">
+      <Pillars size={40} id="hdr" />
+      <span class="wm">Odds &amp; Elements</span>
+    </a>
+    </div>
+  </header>
+  <slot />
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <p class="proverb"><span lang="zh-Hant" class="zh">寧可信其有</span> Better to believe it, just in case.</p>
+      <p class="soft">Bazi is a tradition, not a science. We treat it that way: something to enjoy, reflect on, and use lightly.</p>
+      <p class="soft small"><a href="mailto:hello@oddsandelements.com">hello@oddsandelements.com</a> · <a href="/privacy/">Privacy</a> · © 2026 Odds &amp; Elements</p>
+    </div>
+  </footer>
+</body>
+</html>
+
+<style is:global>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#F8F0EA, #1E1719);
+    --ink: light-dark(#2A1F24, #F3E6DE);
+    --soft: light-dark(#6B5A60, #B8A6AC);
+    --rule: light-dark(#E6D7CE, #3B2E31);
+    --card: light-dark(#FDF8F4, #271E21);
+    --d1: light-dark(#F6C7B4, #6A4240);
+    --d2: light-dark(#EDC9D4, #4E3447);
+    --d3: light-dark(#D7CDEA, #2E2638);
+    --wood: light-dark(#4C755B, #8FBC9E);
+    --fire: light-dark(#B04B36, #EC9479);
+    --earth: light-dark(#84642E, #D9B26A);
+    --metal: #E7E1DA;
+    --water: light-dark(#3A4D75, #9DB2DC);
+    --serif: 'Fraunces Variable', Fraunces, Georgia, serif;
+    --sans: 'Instrument Sans Variable', 'Instrument Sans', system-ui, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 var(--sans); overflow-x: clip; }
+  a { color: inherit; text-underline-offset: 3px; }
+  a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  h1, h2, h3, .wm { font-family: var(--serif); font-weight: 400; font-variation-settings: 'SOFT' 100; letter-spacing: -0.015em; text-wrap: balance; }
+  h1, h2, h3 { line-height: 1.08; margin: 0 0 .45em; }
+  p { margin: 0 0 1em; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 max(5vw, 20px); }
+  .soft { color: var(--soft); }
+  .small { font-size: 15px; }
+  .zh { font-family: 'Noto Serif TC', 'Songti TC', 'PMingLiU', 'MingLiU', serif; }
+
+  .top { position: absolute; inset: 0 0 auto; z-index: 2; padding: 18px 0; }
+  .lockup { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+  .lockup .wm { font-size: 24px; white-space: nowrap; }
+
+  .foot { border-top: 1px solid var(--rule); padding: 40px 0 48px; }
+  .foot-in p { max-width: 62ch; }
+  .proverb { font-family: var(--serif); font-variation-settings: 'SOFT' 100; font-size: 20px; }
+  .proverb .zh { margin-right: .5em; }
+</style>

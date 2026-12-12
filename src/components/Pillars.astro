@@ -1,0 +1,14 @@
+---
+// Four-pillar mark. The day pillar (third arch) holds the dawn gradient.
+const { size = 40, id = 'pl', label } = Astro.props;
+---
+<svg viewBox="0 0 100 100" width={size} height={size} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}>
+  <defs><linearGradient id={id} x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#F6C7B4"/><stop offset=".5" stop-color="#EDC9D4"/><stop offset="1" stop-color="#D7CDEA"/></linearGradient></defs>
+  <g fill="none" stroke="currentColor" stroke-width="2.5">
+    <path d="M15 82 V36 a8 8 0 0 1 16 0 V82Z"/>
+    <path d="M34 82 V36 a8 8 0 0 1 16 0 V82Z"/>
+    <path d="M53 82 V36 a8 8 0 0 1 16 0 V82Z" fill={`url(#${id})`}/>
+    <path d="M72 82 V36 a8 8 0 0 1 16 0 V82Z"/>
+    <path d="M10 82 H90" stroke-linecap="round"/>
+  </g>
+</svg>

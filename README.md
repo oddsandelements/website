@@ -1,0 +1,27 @@
+# Odds & Elements website
+
+Astro static site, built and published by Netlify from this repository (every push to `main`).
+
+Pages: home with Just in Case Club signup (Netlify Forms, form name `club`), /bazi-calculator/
+(the free chart, hidden from search until the beta is done), /thanks/, /privacy/, 404.
+
+- `npm install` then `npm run dev` to preview at http://localhost:4321
+- `npm run build` writes the finished site to `dist/`; that folder is what goes on Netlify
+- `netlify.toml` lets Netlify build it automatically once the site is linked to a Git repository
+- Fonts are self-hosted (Fontsource): Fraunces (SOFT axis) and Instrument Sans. No Google Fonts calls
+- Brand tokens copied from brand-kit/index.html (30 Nov 2026)
+- Later: shop on shop.oddsandelements.com (Shopify)
+
+## The chart page (/bazi-calculator/)
+
+- `src/pages/bazi-calculator/index.astro`: the form, the result and the club sign-up (Netlify form `chart-club`,
+  fields email, day_master, strength, favorable; never birth details).
+- `src/data/chart-content.ts`: every visitor-facing sentence about the chart, with its source noted. Strength,
+  tests and the year note follow the bazi-paipan skill's references; the Day Master lines and the
+  "bring in more" table are placeholders until Mel's interpretation sources replace them.
+- The browser calls `/api/chart`; `netlify.toml` forwards it, signed, to the chart API Worker
+  (repository oddsandelements/chart-api). Netlify and the Worker both need `NETLIFY_SIGNING_SECRET`.
+- Birthplace search reads `public/data/cities.json` (about 7,200 cities with time zones), built by
+  `scripts/build-cities.py` from the city-timezones package (MIT). Anything missing: the visitor picks a time zone.
+- The last chart is kept in the visitor's browser (localStorage key `oe-chart-v1`) until they press
+  "Forget my chart on this device".

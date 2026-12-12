@@ -1,0 +1,25 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Chart API: /api/chart on this site is forwarded to the Cloudflare Worker (oddsandelements/chart-api).
+# Netlify signs each forwarded request with NETLIFY_SIGNING_SECRET (set in Netlify's environment
+# variables, scope including Runtime); the Worker holds the same secret and refuses unsigned calls.
+[[redirects]]
+  from = "/api/*"
+  to = "https://chart-api.melody-jwu.workers.dev/:splat"
+  status = 200
+  force = true
+  signed = "NETLIFY_SIGNING_SECRET"
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"

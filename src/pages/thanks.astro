@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import ClubBadge from '../components/ClubBadge.astro';
+---
+<Base title="Welcome to the Just in Case Club · Odds & Elements" noindex>
+  <main class="simple">
+    <div class="wrap narrow">
+      <ClubBadge size={112} />
+      <h1>You're in. Welcome to the Just in Case Club.</h1>
+      <p>We'll write when the free chart opens. Until then, a little luck never hurts.</p>
+      <p><a href="/">Back to the home page</a></p>
+    </div>
+  </main>
+</Base>
+<style>
+  .simple { background: linear-gradient(170deg, var(--d1), var(--d2) 50%, var(--d3)); padding: 130px 0 90px; min-height: 70svh; }
+  .narrow { max-width: 680px; }
+  h1 { font-size: clamp(34px, 5vw, 56px); margin-top: 20px; }
+</style>

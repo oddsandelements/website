@@ -1,0 +1,127 @@
+---
+import Base from '../layouts/Base.astro';
+import ClubBadge from '../components/ClubBadge.astro';
+---
+<Base>
+  <main>
+    <section class="hero">
+      <div class="wrap hero-in">
+        <div class="hero-copy">
+          <p class="eyebrow">Opening soon</p>
+          <h1>Your birth chart, read gently.</h1>
+          <p class="lede">Odds &amp; Elements is a new home for Bazi, the Chinese birth chart built from the year, month, day and hour you were born. A free chart in plain English, short guides to the five elements, and a few small charms. Take what helps.</p>
+          <p class="tag">A little luck never hurts.</p>
+        </div>
+
+        <div class="club" id="club">
+          <ClubBadge size={96} />
+          <h2>Join the Just in Case Club</h2>
+          <p>Be first to try the free chart when it opens. After that, an occasional club note: seasonal tips and new guides, nothing pushy.</p>
+
+          <form name="club" method="POST" action="/thanks/" data-netlify="true" netlify-honeypot="bot-field" class="signup" id="signup">
+            <p class="hp" aria-hidden="true"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off" /></label></p>
+            <label for="email" class="lbl">Your email</label>
+            <div class="row">
+              <input id="email" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.com" />
+              <button type="submit">Join, just in case</button>
+            </div>
+            <p class="fine">Free. We only ask for your email, and you can leave any time. <a href="/privacy/">How we handle it</a>.</p>
+            <p class="status" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="coming">
+      <div class="wrap">
+        <h2>What's coming</h2>
+        <div class="cards">
+          <article class="card">
+            <span class="dots" aria-hidden="true"><i style="background:var(--wood)"></i><i style="background:var(--fire)"></i><i style="background:var(--earth)"></i><i style="background:var(--metal)"></i><i style="background:var(--water)"></i></span>
+            <h3>A free chart, in plain English</h3>
+            <p>Enter your birth date, time and place. See your Day Master, the heart of your chart, and how your five elements balance.</p>
+          </article>
+          <article class="card">
+            <span class="dots" aria-hidden="true"><i style="background:var(--wood)"></i></span>
+            <h3>Guides to the five elements</h3>
+            <p>Wood, Fire, Earth, Metal and Water: what each one is like, and small ways people bring a little more of one into their day.</p>
+          </article>
+          <article class="card">
+            <span class="dots" aria-hidden="true"><i style="background:var(--water)"></i></span>
+            <h3>A few small charms</h3>
+            <p>Simple pieces, each matched to an element. Believe in them as much as you like.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<script>
+  // Submit in place so people stay on the page. Without JavaScript the form still
+  // posts normally and Netlify shows /thanks/.
+  const form = document.getElementById('signup') as HTMLFormElement | null;
+  const status = form?.querySelector('.status') as HTMLElement | null;
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector('button') as HTMLButtonElement;
+    btn.disabled = true;
+    if (status) status.textContent = 'Joining…';
+    try {
+      const body = new URLSearchParams(new FormData(form) as any).toString();
+      const res = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+      if (!res.ok) throw new Error(String(res.status));
+      form.classList.add('done');
+      if (status) status.textContent = "You're in. Welcome to the Just in Case Club. We'll write when the chart opens.";
+    } catch {
+      btn.disabled = false;
+      if (status) status.textContent = "That didn't go through. Please try again, or write to hello@oddsandelements.com.";
+    }
+  });
+</script>
+
+<style>
+  .hero { background: linear-gradient(170deg, var(--d1) 0%, var(--d2) 50%, var(--d3) 100%); padding: 110px 0 72px; min-height: min(100svh, 860px); display: flex; align-items: center; }
+  .hero-in { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: center; width: 100%; }
+  .eyebrow { display: inline-block; font-size: 14px; font-weight: 500; letter-spacing: .04em; background: color-mix(in srgb, var(--bg) 70%, transparent); border-radius: 999px; padding: 4px 14px; margin-bottom: 18px; }
+  h1 { font-size: clamp(42px, 6.4vw, 80px); line-height: 1.02; }
+  .lede { font-size: clamp(17px, 1.5vw, 19px); max-width: 52ch; }
+  .tag { font-family: var(--serif); font-variation-settings: 'SOFT' 100; font-size: 22px; margin: 0; }
+
+  .club { background: var(--card); border-radius: 28px; padding: clamp(22px, 3.4vw, 36px); box-shadow: 0 1px 0 var(--rule), 0 24px 60px -30px rgba(42, 31, 36, .35); }
+  .club h2 { font-size: clamp(28px, 3vw, 36px); margin-top: 14px; }
+  .club > p { color: var(--soft); }
+  .lbl { display: block; font-weight: 500; font-size: 15px; margin-bottom: 6px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  input[type=email] { flex: 1 1 220px; min-width: 0; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 999px; padding: 12px 18px; }
+  input[type=email]::placeholder { color: var(--soft); opacity: .8; }
+  button { flex: 0 0 auto; font: 500 16px/1 var(--sans); color: var(--bg); background: var(--ink); border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer; }
+  button:hover { opacity: .9; }
+  button:disabled { opacity: .6; cursor: default; }
+  .fine { font-size: 14px; color: var(--soft); margin: 10px 0 0; }
+  .status { font-size: 15px; margin: 10px 0 0; min-height: 1em; }
+  .status:empty { display: none; }
+  .signup.done .row, .signup.done .lbl, .signup.done .fine { display: none; }
+  .signup.done .status { font-family: var(--serif); font-variation-settings: 'SOFT' 100; font-size: 20px; line-height: 1.3; margin: 0; }
+  .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+  .coming { padding: clamp(56px, 8vw, 96px) 0; }
+  .coming h2 { font-size: clamp(30px, 3.4vw, 42px); }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 24px; }
+  .card { background: var(--card); border: 1px solid var(--rule); border-radius: 22px; padding: 22px 22px 8px; }
+  .card h3 { font-size: 24px; margin-top: 14px; }
+  .card p { color: var(--soft); font-size: 16px; }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
+
+  @media (max-width: 860px) {
+    .hero { min-height: 0; padding-top: 92px; }
+    .hero-in, .cards { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 420px) { button { width: 100%; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-copy, .club { animation: rise 1.2s ease-out both; }
+    .club { animation-delay: .15s; }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  }
+</style>
