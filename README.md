@@ -2,6 +2,10 @@
 
 Astro static site, built and published by Netlify from this repository (every push to `main`).
 
+This repository is public, because Netlify's free plan can't deploy private repositories owned by an
+organization. Everything here is sent to visitors' browsers anyway. Never commit secrets: they live in
+Netlify's "Keys and secrets" and in the Cloudflare Worker's settings.
+
 Pages: home with Just in Case Club signup (Netlify Forms, form name `club`), /bazi-calculator/
 (the free chart, hidden from search until the beta is done), /thanks/, /privacy/, 404.
 
