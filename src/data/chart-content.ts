@@ -1,4 +1,4 @@
-// Words for the chart result page. DRAFT for Mel to edit (12 Dec 2026).
+// Words for the chart result page. DRAFT for the owner to edit (12 Dec 2026).
 // The chart API gives the facts; this file only says them in plain, light English.
 // Keep claims gentle: no health, money or outcome promises.
 //
@@ -8,7 +8,7 @@
 //   references/14-suiyun.md (stem and branch tagged separately, 只标喜忌、不论吉凶; no tags without a birth hour;
 //   《渊海子平》「大运看支，岁君看干」).
 // DAY_MASTER and BRING_IN are interpretation, which the skill leaves out on purpose (SKILL.md: 性格、事业等解读不在本 skill).
-// They are placeholders from the site plan (30 Nov) until Mel's own interpretation sources replace them.
+// They are placeholders from the site plan (30 Nov) until the owner's own interpretation sources replace them.
 
 export type Element = 'wood' | 'fire' | 'earth' | 'metal' | 'water';
 

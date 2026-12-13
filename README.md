@@ -10,7 +10,6 @@ Pages: home with Just in Case Club signup (Netlify Forms, form name `club`), /ba
 - `netlify.toml` lets Netlify build it automatically once the site is linked to a Git repository
 - Fonts are self-hosted (Fontsource): Fraunces (SOFT axis) and Instrument Sans. No Google Fonts calls
 - Brand tokens copied from brand-kit/index.html (30 Nov 2026)
-- Later: shop on shop.oddsandelements.com (Shopify)
 
 ## The chart page (/bazi-calculator/)
 
@@ -18,7 +17,7 @@ Pages: home with Just in Case Club signup (Netlify Forms, form name `club`), /ba
   fields email, day_master, strength, favorable; never birth details).
 - `src/data/chart-content.ts`: every visitor-facing sentence about the chart, with its source noted. Strength,
   tests and the year note follow the bazi-paipan skill's references; the Day Master lines and the
-  "bring in more" table are placeholders until Mel's interpretation sources replace them.
+  "bring in more" table are placeholders until the owner's interpretation sources replace them.
 - The browser calls `/api/chart`; `netlify.toml` forwards it, signed, to the chart API Worker
   (repository oddsandelements/chart-api). Netlify and the Worker both need `NETLIFY_SIGNING_SECRET`.
 - Birthplace search reads `public/data/cities.json` (about 7,200 cities with time zones), built by
