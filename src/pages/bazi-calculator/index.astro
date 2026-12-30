@@ -441,7 +441,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   h1 { font-size: clamp(38px, 5.6vw, 66px); line-height: 1.03; }
   .lede { font-size: clamp(17px, 1.5vw, 19px); max-width: 50ch; }
   .card { background: var(--card); border: 1px solid var(--rule); border-radius: 22px; padding: clamp(18px, 3vw, 28px); }
-  .form { box-shadow: 0 24px 60px -32px rgba(42, 31, 36, .35); display: grid; gap: 18px; }
+  .form { box-shadow: 0 24px 60px -32px rgba(42, 33, 64, .35); display: grid; gap: 18px; }
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   legend, .field > label:first-child, #tz-box label { font-weight: 600; font-size: 15px; margin-bottom: 6px; display: block; padding: 0; }
   .date { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, .8fr) minmax(0, 1fr); gap: 8px; }
@@ -453,7 +453,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   .err { font-size: 14px; color: var(--fire); margin: 4px 0 0; }
   .err:empty { display: none; }
   .combo { position: relative; }
-  #place-list { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 6px; list-style: none; background: var(--card); border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 18px 40px -20px rgba(42, 31, 36, .4); max-height: 320px; overflow: auto; }
+  #place-list { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 6px; list-style: none; background: var(--card); border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 18px 40px -20px rgba(42, 33, 64, .4); max-height: 320px; overflow: auto; }
   #place-list li { padding: 10px 12px; border-radius: 10px; cursor: pointer; }
   #place-list li span { color: var(--soft); font-size: 14px; }
   #place-list li[aria-selected=true], #place-list li[role=option]:hover { background: var(--bg); }
@@ -476,7 +476,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   .result :global(.eyebrow-s) { font-size: 14px; color: var(--soft); margin-bottom: 8px; }
   .result :global(h2) { font-size: clamp(34px, 5vw, 56px); outline: none; }
   .result :global(h2 .zh) { color: var(--el); }
-  .result :global(.dm-line) { font-family: var(--serif); font-variation-settings: 'SOFT' 100; font-size: clamp(21px, 2.4vw, 27px); line-height: 1.3; max-width: 36ch; }
+  .result :global(.dm-line) { font-family: var(--sans); font-size: clamp(21px, 2.4vw, 27px); line-height: 1.3; max-width: 36ch; }
   .result :global(.notes) { margin: 12px 0 0; padding: 12px 16px 12px 32px; background: var(--card); border: 1px solid var(--rule); border-radius: 16px; font-size: 15px; max-width: 70ch; }
   .result :global(.notes li + li) { margin-top: 6px; }
   .result :global(.pillars) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
@@ -498,7 +498,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   .result :global(.tests li.no) { color: var(--soft); }
   .result :global(.favs) { margin: 14px 0 0; }
   .result :global(.chip) { display: inline-block; color: var(--bg); border-radius: 99px; padding: 3px 12px; font-size: 15px; font-weight: 600; margin: 2px 2px; }
-  .result :global(.chip[style*=metal]) { color: #2A1F24; }
+  .result :global(.chip[style*=metal]) { color: #2A2140; }
   .result :global(.sec) { font-size: clamp(26px, 3.2vw, 36px); margin-top: 40px; }
   .result :global(.brings) { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
   .result :global(.bring) { background: var(--card); border: 1px solid var(--rule); border-top: 6px solid var(--el); border-radius: 20px; padding: 18px 20px 6px; }

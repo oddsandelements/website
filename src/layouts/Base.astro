@@ -1,6 +1,5 @@
 ---
-import '@fontsource-variable/fraunces/soft.css';
-import '@fontsource-variable/instrument-sans/wght.css';
+import '@fontsource-variable/outfit/wght.css';
 import Pillars from '../components/Pillars.astro';
 
 const {
@@ -22,7 +21,7 @@ const og = new URL('/og.png', Astro.site);
   {noindex && <meta name="robots" content="noindex" />}
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <meta name="theme-color" content="#F8F0EA" />
+  <meta name="theme-color" content="#F7F4FB" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Odds & Elements" />
   <meta property="og:title" content={title} />
@@ -54,28 +53,27 @@ const og = new URL('/og.png', Astro.site);
 <style is:global>
   :root {
     color-scheme: light dark;
-    --bg: light-dark(#F8F0EA, #1E1719);
-    --ink: light-dark(#2A1F24, #F3E6DE);
-    --soft: light-dark(#6B5A60, #B8A6AC);
-    --rule: light-dark(#E6D7CE, #3B2E31);
-    --card: light-dark(#FDF8F4, #271E21);
-    --d1: light-dark(#F6C7B4, #6A4240);
-    --d2: light-dark(#EDC9D4, #4E3447);
-    --d3: light-dark(#D7CDEA, #2E2638);
+    --bg: light-dark(#F7F4FB, #1A1626);
+    --ink: light-dark(#2A2140, #EFEAF8);
+    --soft: light-dark(#5A536E, #BDB4D0);
+    --rule: light-dark(#E1DAED, #3A324E);
+    --card: light-dark(#FDFBFF, #241F33);
+    --d1: light-dark(#EBD3EC, #573E5C);
+    --d2: light-dark(#D3CAF1, #433A68);
+    --d3: light-dark(#C0D0F1, #2B395C);
     --wood: light-dark(#4C755B, #8FBC9E);
     --fire: light-dark(#B04B36, #EC9479);
     --earth: light-dark(#84642E, #D9B26A);
     --metal: #E7E1DA;
     --water: light-dark(#3A4D75, #9DB2DC);
-    --serif: 'Fraunces Variable', Fraunces, Georgia, serif;
-    --sans: 'Instrument Sans Variable', 'Instrument Sans', system-ui, sans-serif;
+    --sans: 'Outfit Variable', Outfit, system-ui, sans-serif;
   }
   *, *::before, *::after { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 var(--sans); overflow-x: clip; }
   a { color: inherit; text-underline-offset: 3px; }
   a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  h1, h2, h3, .wm { font-family: var(--serif); font-weight: 400; font-variation-settings: 'SOFT' 100; letter-spacing: -0.015em; text-wrap: balance; }
+  h1, h2, h3, .wm { font-family: var(--sans); font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
   h1, h2, h3 { line-height: 1.08; margin: 0 0 .45em; }
   p { margin: 0 0 1em; }
   .wrap { max-width: 1080px; margin: 0 auto; padding: 0 max(5vw, 20px); }
@@ -89,6 +87,6 @@ const og = new URL('/og.png', Astro.site);
 
   .foot { border-top: 1px solid var(--rule); padding: 40px 0 48px; }
   .foot-in p { max-width: 62ch; }
-  .proverb { font-family: var(--serif); font-variation-settings: 'SOFT' 100; font-size: 20px; }
+  .proverb { font-family: var(--sans); font-size: 20px; }
   .proverb .zh { margin-right: .5em; }
 </style>

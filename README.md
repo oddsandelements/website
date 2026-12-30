@@ -12,8 +12,8 @@ Pages: home with Just in Case Club signup (Netlify Forms, form name `club`), /ba
 - `npm install` then `npm run dev` to preview at http://localhost:4321
 - `npm run build` writes the finished site to `dist/`; that folder is what goes on Netlify
 - `netlify.toml` lets Netlify build it automatically once the site is linked to a Git repository
-- Fonts are self-hosted (Fontsource): Fraunces (SOFT axis) and Instrument Sans. No Google Fonts calls
-- Brand tokens copied from brand-kit/index.html (30 Nov 2026)
+- The font is self-hosted (Fontsource): Outfit, for headings and text. No Google Fonts calls
+- Brand tokens are in `src/layouts/Base.astro` and match the brand kit (Lilac theme, 30 Dec 2026)
 
 ## The chart page (/bazi-calculator/)
 
