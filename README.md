@@ -20,8 +20,9 @@ Pages: home with Just in Case Club signup (Netlify Forms, form name `club`), /ba
 - `src/pages/bazi-calculator/index.astro`: the form, the result and the club sign-up (Netlify form `chart-club`,
   fields email, day_master, strength, favorable; never birth details).
 - `src/data/chart-content.ts`: every visitor-facing sentence about the chart, with its source noted. Strength,
-  tests and the year note follow the bazi-paipan skill's references; the Day Master lines and the
-  "bring in more" table are placeholders until the owner's interpretation sources replace them.
+  tests and the year note follow the bazi-paipan skill's references. The Day Master lines follow the Di Tian Sui
+  stem verses; the "bring in more" cards take season, color and direction from the classics, and the rest are
+  modern suggestions (approved 29 Dec 2026).
 - The browser calls `/api/chart`; `netlify.toml` forwards it, signed, to the chart API Worker
   (repository oddsandelements/chart-api). Netlify and the Worker both need `NETLIFY_SIGNING_SECRET`.
 - Birthplace search reads `public/data/cities.json` (about 7,200 cities with time zones), built by

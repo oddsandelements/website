@@ -1,4 +1,4 @@
-// Words for the chart result page. DRAFT for the owner to edit (12 Dec 2026).
+// Words for the chart result page. Approved for the MVP (29 Dec 2026).
 // The chart API gives the facts; this file only says them in plain, light English.
 // Keep claims gentle: no health, money or outcome promises.
 //
@@ -7,8 +7,8 @@
 //   references/13-yongshen.md (弱则扶、强则抑; the first favorable element is the 药),
 //   references/14-suiyun.md (stem and branch tagged separately, 只标喜忌、不论吉凶; no tags without a birth hour;
 //   《渊海子平》「大运看支，岁君看干」).
-// DAY_MASTER and BRING_IN are interpretation, which the skill leaves out on purpose (SKILL.md: 性格、事业等解读不在本 skill).
-// They are placeholders from the site plan (30 Nov) until the owner's own interpretation sources replace them.
+// DAY_MASTER and BRING_IN are interpretation, which the skill leaves out on purpose (SKILL.md: 性格、事业等解读不在本 skill),
+// so they draw on 《滴天髓》 and 《素問》 instead; see the notes above each one.
 
 export type Element = 'wood' | 'fire' | 'earth' | 'metal' | 'water';
 
@@ -17,47 +17,61 @@ export const ELEMENT_NAME: Record<Element, string> = {
 };
 
 // One line per Day Master, shown under "You are ...". Keyed by the stem character.
+// Each image and line follows that stem's verse in 《滴天髓·天干》 (approved 29 Dec 2026), e.g. 甲木參天，脫胎要火;
+// 丁火柔中…旺而不烈，衰而不窮; 庚金帶煞…得水而清，得火而銳…輸于乙妹. Verse text: https://blog.udn.com/DejaVu/3068404
 export const DAY_MASTER: Record<string, { image: string; line: string }> = {
-  '甲': { image: 'a tall tree', line: 'Upright and growing. You aim high and like to build things that last.' },
-  '乙': { image: 'a climbing vine', line: 'Flexible and resourceful. Like a vine, you find a way around whatever is in the way.' },
-  '丙': { image: 'the sun', line: 'Warm and generous. You light up a room and like to share what you have.' },
-  '丁': { image: 'a candle flame', line: 'Thoughtful and quietly bright. You keep people company and help them see.' },
-  '戊': { image: 'a mountain', line: 'Steady and dependable. People lean on you, and you don’t move easily.' },
-  '己': { image: 'garden soil', line: 'Nurturing and practical. You help things and people grow.' },
-  '庚': { image: 'raw metal, like an axe', line: 'Direct and resolute. You cut through to what matters.' },
-  '辛': { image: 'a jewel', line: 'Refined and perceptive. You notice the details others miss.' },
-  '壬': { image: 'a river', line: 'Curious and free-flowing. You think big and like to keep moving.' },
-  '癸': { image: 'rain and mist', line: 'Intuitive and adaptable. Quiet, but persistent, like rain.' },
+  '甲': { image: 'a tall tree', line: 'Like a tall tree, you grow steadily upward and want to build things that last. Give yourself warmth, good ground and time.' },
+  '乙': { image: 'a climbing vine', line: 'Like a vine, you look gentle but hold on harder than people expect. You find a way around obstacles, and you grow best beside people you trust.' },
+  '丙': { image: 'the sun', line: 'Like the sun, you\u2019re bright, warm and hard to discourage, even on a cold day. You bring energy into a room, and you stand firm when it counts.' },
+  '丁': { image: 'a lamp flame', line: 'Like a lamp, you give steady, gentle light. You can be strong without burning anyone, and even on low days you never quite go out.' },
+  '戊': { image: 'a mountain', line: 'Like a mountain, you\u2019re solid, fair and steady. People lean on you, and a lot grows in your shelter.' },
+  '己': { image: 'garden soil', line: 'Like garden soil, you\u2019re humble, practical and quietly capable. You help people and plans grow, and you thrive with a little help too.' },
+  '庚': { image: 'raw steel', line: 'Like raw steel, you\u2019re bold, direct and tough. A challenge sharpens you, calm clears your head, and gentleness wins you over faster than force.' },
+  '辛': { image: 'a polished jewel', line: 'Like a polished jewel, you\u2019re refined, clear-sighted and quietly helpful. You shine when you have room, not when you\u2019re buried under other people\u2019s demands.' },
+  '壬': { image: 'a great river', line: 'Like a great river, you\u2019re big-hearted and always moving. You connect people and ideas, and you hate feeling stuck.' },
+  '癸': { image: 'rain and mist', line: 'Like rain, you\u2019re quiet and gentle, yet you reach places others can\u2019t. Your effect builds slowly and shows up everywhere.' },
 };
 
-// "Bring in more ..." cards. From the site plan's starter table (30 Nov); check against the skill's references.
-export const BRING_IN: Record<Element, { places: string[]; activities: string[]; colors: string[]; direction: string }> = {
+export const DAY_MASTER_SOURCE = 'Images from the Di Tian Sui, a classic Bazi text that gives each Day Master an image from nature.';
+
+// "Bring in more ..." cards (approved 29 Dec 2026).
+// Classical: season = the skill's references/season-table.md (辰未戌丑 counted as earth months);
+//   first color and direction = 《素問·金匱真言論》 東方青色、南方赤色、中央黃色、西方白色、北方黑色.
+// Modern suggestions, not sourced: the extra shades, places and activities.
+export const BRING_IN: Record<Element, { season: string; places: string[]; activities: string[]; colors: string[]; direction: string }> = {
   wood: {
+    season: 'spring',
     places: ['forests and parks', 'botanical gardens', 'bookstores'],
-    activities: ['gardening', 'hiking among trees', 'yoga and stretching', 'starting a new project'],
-    colors: ['green', 'teal'], direction: 'east',
+    activities: ['gardening', 'walks among trees', 'stretching', 'starting a new project'],
+    colors: ['green', 'teal', 'sage'], direction: 'east',
   },
   fire: {
-    places: ['sunny, warm places', 'festivals and concerts', 'lively markets'],
+    season: 'summer',
+    places: ['sunny places', 'festivals and concerts', 'lively markets'],
     activities: ['dancing', 'cardio', 'hosting friends', 'cooking with spice'],
     colors: ['red', 'orange', 'pink'], direction: 'south',
   },
   earth: {
+    season: 'the last month of each season',
     places: ['the countryside', 'farms', 'pottery studios', 'favorite spots close to home'],
     activities: ['pottery', 'baking', 'home routines', 'volunteering'],
     colors: ['yellow', 'beige', 'terracotta'], direction: 'the center, close to home',
   },
   metal: {
-    places: ['museums and galleries', 'cities with striking architecture', 'temples with bells'],
+    season: 'autumn',
+    places: ['museums and galleries', 'striking architecture', 'temples with bells'],
     activities: ['decluttering', 'organizing', 'martial arts', 'playing an instrument'],
     colors: ['white', 'gold', 'silver', 'gray'], direction: 'west',
   },
   water: {
+    season: 'winter',
     places: ['the ocean', 'lakes and rivers', 'aquariums', 'spas'],
     activities: ['swimming', 'meditation', 'journaling', 'learning something new'],
     colors: ['black', 'navy', 'deep blue'], direction: 'north',
   },
 };
+
+export const BRING_IN_NOTE = 'These are traditional associations, offered for fun and reflection. They aren\u2019t promises.';
 
 // Strength in plain words. {dm} = Day Master element, e.g. "Water". Skill: 12-wangshuai §3 and 13-yongshen §2.
 export const STRENGTH = {

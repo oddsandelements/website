@@ -111,7 +111,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
 
 <script>
   import {
-    ELEMENT_NAME, DAY_MASTER, BRING_IN, STRENGTH, TESTS, YEAR_NOTE, TAG_WORD, ANIMAL, SOLAR_TERM, type Element,
+    ELEMENT_NAME, DAY_MASTER, DAY_MASTER_SOURCE, BRING_IN, BRING_IN_NOTE, STRENGTH, TESTS, YEAR_NOTE, TAG_WORD, ANIMAL, SOLAR_TERM, type Element,
   } from '../../data/chart-content';
 
   const KEY = 'oe-chart-v1';
@@ -314,7 +314,8 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
         <h3>${elDot(e)} Bring in more ${esc(El(e))}</h3>
         <p><b>Places:</b> ${esc(list(b.places))}.</p>
         <p><b>Try:</b> ${esc(list(b.activities))}.</p>
-        <p><b>Colors:</b> ${esc(list(b.colors))}. <b>Direction:</b> ${esc(b.direction)}.</p></article>`;
+        <p><b>Colors:</b> ${esc(list(b.colors))}. <b>Direction:</b> ${esc(b.direction)}.</p>
+        <p><b>Strongest in:</b> ${esc(b.season)}.</p></article>`;
     }).join('');
 
     const yr = c.years.find((y: any) => y.current) ?? c.years[1];
@@ -348,6 +349,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
         <h2 id="dm-title" tabindex="-1">You are ${esc(dm.name)} <span class="zh">${esc(dm.char)}</span></h2>
         <p class="dm-line">${esc(words?.line ?? '')}</p>
         <p class="soft">Your Day Master is the stem of the day you were born: the “you” in your chart. Its image is ${esc(words?.image ?? '')}.</p>
+        <p class="soft small">${esc(DAY_MASTER_SOURCE)}</p>
         ${ns ? `<ul class="notes">${ns}</ul>` : ''}
       </header>
       <div class="pillars">${c.pillars.map(pillarCard).join('')}</div>
@@ -364,7 +366,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
           ${fav.length ? `<p class="favs">Your favorable elements, most helpful first: ${fav.map((e) => `<span class="chip" style="background:var(--${esc(e)})">${esc(El(e))}</span>`).join(' ')}</p>` : ''}
         </section>
       </div>
-      ${bring ? `<h2 class="sec">Small ways to bring in your elements</h2><div class="brings">${bring}</div><p class="soft small">These follow common Five Element pairings. Take what feels right and leave the rest.</p>` : ''}
+      ${bring ? `<h2 class="sec">Small ways to bring in your elements</h2><div class="brings">${bring}</div><p class="soft small">${esc(BRING_IN_NOTE)}</p>` : ''}
       ${note ? `<section class="card year"><h3>This year</h3><p>${esc(note).replace(/\(([\u4e00-\u9fff]+)\)/, '(<span class="zh">$1</span>)')}</p></section>` : ''}
       <details class="card more">
         <summary>Show the details: Ten Gods, hidden stems, luck pillars</summary>
