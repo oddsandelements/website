@@ -9,21 +9,21 @@ import ClubBadge from '../components/ClubBadge.astro';
         <div class="hero-copy">
           <p class="eyebrow">Opening soon</p>
           <h1>Your birth chart, read gently.</h1>
-          <p class="lede">Odds &amp; Elements is a new home for Bazi, the Chinese birth chart built from the year, month, day and hour you were born. A free chart in plain English, short guides to the five elements, and a few small charms. Take what helps.</p>
+          <p class="lede">Odds &amp; Elements is a new home for Bazi, the Chinese birth chart built from the year, month, day and hour you were born. You’ll get a free chart, an overview of your 10-Year and Yearly Cycles, and short advice by topic.</p>
           <p class="tag">A little luck never hurts.</p>
         </div>
 
         <div class="club" id="club">
           <ClubBadge size={96} />
-          <h2>Join the Just in Case Club</h2>
-          <p>Be first to try the free chart when it opens to everyone. After that, an occasional club note: seasonal tips and new guides, nothing pushy.</p>
+          <h2>Join the Club</h2>
+          <p>Be first to try the free chart when it opens to everyone. After that, an occasional club note: seasonal tips and new guides.</p>
 
           <form name="club" method="POST" action="/thanks/" data-netlify="true" netlify-honeypot="bot-field" class="signup" id="signup">
             <p class="hp" aria-hidden="true"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off" /></label></p>
             <label for="email" class="lbl">Your email</label>
             <div class="row">
               <input id="email" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.com" />
-              <button type="submit">Join, just in case</button>
+              <button type="submit">Join the Club</button>
             </div>
             <p class="fine">Free. We only ask for your email, and you can leave any time. <a href="/privacy/">How we handle it</a>.</p>
             <p class="status" role="status" aria-live="polite"></p>
@@ -38,18 +38,18 @@ import ClubBadge from '../components/ClubBadge.astro';
         <div class="cards">
           <article class="card">
             <span class="dots" aria-hidden="true"><i style="background:var(--wood)"></i><i style="background:var(--fire)"></i><i style="background:var(--earth)"></i><i style="background:var(--metal)"></i><i style="background:var(--water)"></i></span>
-            <h3>A free chart, in plain English</h3>
-            <p>Enter your birth date, time and place. See your Day Master, the heart of your chart, and how your five elements balance.</p>
+            <h3>Your free Bazi chart</h3>
+            <p>Your four pillars, your five elements, and a straight answer on what helps you and what drains you.</p>
           </article>
           <article class="card">
-            <span class="dots" aria-hidden="true"><i style="background:var(--wood)"></i></span>
-            <h3>Guides to the five elements</h3>
-            <p>Wood, Fire, Earth, Metal and Water: what each one is like, and small ways people bring a little more of one into their day.</p>
+            <span class="dots" aria-hidden="true"><i style="background:var(--fire)"></i><i style="background:var(--earth)"></i></span>
+            <h3>Your 10-Year and Yearly Cycles</h3>
+            <p>Which decade you're in, what this year brings, and when the pace may change.</p>
           </article>
           <article class="card">
             <span class="dots" aria-hidden="true"><i style="background:var(--water)"></i></span>
-            <h3>A few small charms</h3>
-            <p>Simple pieces, each matched to an element. Believe in them as much as you like.</p>
+            <h3>Advice by topic</h3>
+            <p>Career, relationships and more. Short, and based on your chart.</p>
           </article>
         </div>
       </div>
@@ -72,7 +72,7 @@ import ClubBadge from '../components/ClubBadge.astro';
       const res = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
       if (!res.ok) throw new Error(String(res.status));
       form.classList.add('done');
-      if (status) status.textContent = "You're in. Welcome to the Just in Case Club. We'll write when the chart opens to everyone.";
+      if (status) status.textContent = "You're in. Welcome to the Club. We'll write when the chart opens to everyone.";
     } catch {
       btn.disabled = false;
       if (status) status.textContent = "That didn't go through. Please try again, or write to hello@oddsandelements.com.";
