@@ -3,8 +3,8 @@ import '@fontsource-variable/outfit/wght.css';
 import Pillars from '../components/Pillars.astro';
 
 const {
-  title = 'Odds & Elements · A little luck never hurts',
-  description = 'A gentle, plain-English home for Bazi, the Chinese birth chart. Opening soon. Join the Club to hear first.',
+  title = 'Odds & Elements · Your Bazi chart in plain English',
+  description = 'Your Bazi chart, read plainly: how you work, how you handle money, how you are with people, and when things tend to shift. Opening soon.',
   noindex = false,
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -42,7 +42,7 @@ const og = new URL('/og.png', Astro.site);
   <slot />
   <footer class="foot">
     <div class="wrap foot-in">
-      <p class="soft">Bazi is a tradition, not a science. We treat it that way: something to enjoy, reflect on, and use lightly.</p>
+      <p class="soft">Bazi is a tradition, not a science. Use what’s useful.</p>
       <p class="soft small"><a href="mailto:hello@oddsandelements.com">hello@oddsandelements.com</a> · <a href="/privacy/">Privacy</a> · © 2026 Odds &amp; Elements</p>
     </div>
   </footer>
