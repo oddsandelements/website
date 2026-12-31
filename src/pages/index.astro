@@ -16,7 +16,7 @@ import ClubBadge from '../components/ClubBadge.astro';
         <div class="club" id="club">
           <ClubBadge size={96} />
           <h2>Join the Just in Case Club</h2>
-          <p>Be first to try the free chart when it opens. After that, an occasional club note: seasonal tips and new guides, nothing pushy.</p>
+          <p>Be first to try the free chart when it opens to everyone. After that, an occasional club note: seasonal tips and new guides, nothing pushy.</p>
 
           <form name="club" method="POST" action="/thanks/" data-netlify="true" netlify-honeypot="bot-field" class="signup" id="signup">
             <p class="hp" aria-hidden="true"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off" /></label></p>
@@ -72,7 +72,7 @@ import ClubBadge from '../components/ClubBadge.astro';
       const res = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
       if (!res.ok) throw new Error(String(res.status));
       form.classList.add('done');
-      if (status) status.textContent = "You're in. Welcome to the Just in Case Club. We'll write when the chart opens.";
+      if (status) status.textContent = "You're in. Welcome to the Just in Case Club. We'll write when the chart opens to everyone.";
     } catch {
       btn.disabled = false;
       if (status) status.textContent = "That didn't go through. Please try again, or write to hello@oddsandelements.com.";

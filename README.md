@@ -26,6 +26,7 @@ Pages: home with Just in Case Club signup (Netlify Forms, form name `club`), /ba
 - The browser calls `/api/chart`; `netlify.toml` forwards it, signed, to the chart API Worker
   (repository oddsandelements/chart-api). Netlify and the Worker both need `NETLIFY_SIGNING_SECRET`.
 - Birthplace search reads `public/data/cities.json` (about 7,200 cities with time zones), built by
-  `scripts/build-cities.py` from the city-timezones package (MIT). Anything missing: the visitor picks a time zone.
+  `scripts/build-cities.py` from the city-timezones package (MIT). Missing places, nicknames and Chinese names are
+  added by hand in `src/data/city-extras.ts`. Anything still missing: the visitor picks a time zone.
 - The last chart is kept in the visitor's browser (localStorage key `oe-chart-v1`) until they press
   "Forget my chart on this device".
