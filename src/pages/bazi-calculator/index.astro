@@ -2,6 +2,12 @@
 import Base from '../../layouts/Base.astro';
 
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+// Rough birth times. Traditional two-hour blocks; 11 PM to 1 AM is split because Bazi starts a new day at 11 PM.
+// Values starting with "t" are sent as a clock time, the others as the block's branch.
+const rough = [
+  ['t00:30', 'Midnight to 1 AM'], ['chou', '1 to 3 AM'], ['yin', '3 to 5 AM'], ['mao', '5 to 7 AM'], ['chen', '7 to 9 AM'], ['si', '9 to 11 AM'],
+  ['wu', '11 AM to 1 PM'], ['wei', '1 to 3 PM'], ['shen', '3 to 5 PM'], ['you', '5 to 7 PM'], ['xu', '7 to 9 PM'], ['hai', '9 to 11 PM'], ['t23:30', '11 PM to midnight'],
+];
 const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
 ---
 <Base
@@ -45,7 +51,15 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
           <div class="field">
             <label for="time">Birth time</label>
             <input id="time" type="time" />
-            <label class="check"><input id="notime" type="checkbox" /> I don&rsquo;t know my birth time</label>
+            <label class="check"><input id="notime" type="checkbox" /> I don&rsquo;t know the exact time</label>
+            <div id="rough-box" hidden>
+              <label for="rough">About when were you born?</label>
+              <select id="rough" aria-describedby="hint-rough">
+                <option value="">I have no idea</option>
+                {rough.map(([v, t]) => <option value={v}>{t}</option>)}
+              </select>
+              <p class="hint" id="hint-rough">A rough time is enough for a full chart. With no time, you&rsquo;ll see your Day Master and three pillars, but usually not your favorable elements.</p>
+            </div>
             <p class="hint" id="hint-time">The time on your birth certificate, as the local clock showed it. We handle summer time for you.</p>
             <p class="err" id="err-time"></p>
           </div>
@@ -57,7 +71,8 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
                 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="place-list" />
               <ul id="place-list" role="listbox" aria-label="Matching cities" hidden></ul>
             </div>
-            <p class="hint"><button type="button" class="link" id="use-tz">Can&rsquo;t find it? Choose a time zone instead</button></p>
+            <p class="note" id="place-note" role="status" aria-live="polite"></p>
+            <p class="hint">We use it to find your time zone, so the nearest big city is fine. <button type="button" class="link" id="use-tz">Can&rsquo;t find it? Choose a time zone instead</button></p>
             <div id="tz-box" hidden>
               <label for="tz">Time zone</label>
               <select id="tz"></select>
@@ -87,7 +102,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
       <div class="wrap">
         <div class="card save-in">
           <h2 id="save-title">Keep your chart close</h2>
-          <p id="save-copy">Your chart is saved in this browser. Join the Just in Case Club for notes written for your chart, and first word when pieces for your elements launch.</p>
+          <p id="save-copy">Your chart is saved in this browser. Join the Just in Case Club to hear when the full site opens, plus an occasional club note.</p>
           <form name="chart-club" method="POST" action="/thanks/" data-netlify="true" netlify-honeypot="bot-field" id="club-form">
             <input type="hidden" name="form-name" value="chart-club" />
             <p class="hp" aria-hidden="true"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off" /></label></p>
@@ -111,8 +126,10 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
 
 <script>
   import {
-    ELEMENT_NAME, DAY_MASTER, DAY_MASTER_SOURCE, BRING_IN, BRING_IN_NOTE, STRENGTH, TESTS, YEAR_NOTE, TAG_WORD, ANIMAL, SOLAR_TERM, type Element,
+    ELEMENT_NAME, DAY_MASTER, DAY_MASTER_SOURCE, BRING_IN, BRING_IN_NOTE, STRENGTH, TESTS, TESTS_INTRO, TESTS_RESULT,
+    PILLARS_KEY, PILLARS_KEY_EARLY, BARS_NOTE, TEN_GODS_NOTE, YEAR_NOTE, YEAR_MEANING, YEAR_NOT_YET, TAG_WORD, ANIMAL, SOLAR_TERM, type Element,
   } from '../../data/chart-content';
+  import { EXTRA_CITIES, OTHER_NAMES, SHORT_PLACES, type City } from '../../data/city-extras';
 
   const KEY = 'oe-chart-v1';
   const $ = (id: string) => document.getElementById(id)!;
@@ -125,80 +142,112 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   const form = $('chart-form') as HTMLFormElement;
   const month = $('month') as HTMLSelectElement, day = $('day') as HTMLSelectElement, year = $('year') as HTMLSelectElement;
   const time = $('time') as HTMLInputElement, notime = $('notime') as HTMLInputElement;
+  const roughBox = $('rough-box'), rough = $('rough') as HTMLSelectElement;
   const place = $('place') as HTMLInputElement, listEl = $('place-list'), tzBox = $('tz-box'), tzSel = $('tz') as HTMLSelectElement;
   const status = $('form-status'), result = $('result'), save = $('save');
 
-  // ------------------------------------------------------------ birthplace search
-  type City = [string, string, string, string, number, number]; // name, region, country, tz, lon, pop
-  let cities: City[] | null = null;
-  let loading: Promise<City[]> | null = null;
-  let chosen: { label: string; tz: string; lon: number | null } | null = null;
-  let matches: City[] = [];
-  let active = -1;
-  const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const label = (c: City) => [c[0], c[1], c[2]].filter(Boolean).join(', ');
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
+  // ------------------------------------------------------------ birthplace search
+  // City = [name, region, country, time zone, longitude, population]
+  type Place = { name: string; shown: string; where: string; label: string; tz: string; lon: number; key: string; whereKey: string };
+  let cities: Place[] | null = null;
+  let loading: Promise<Place[]> | null = null;
+  let chosen: { label: string; tz: string; lon: number | null } | null = null;
+  let matches: Place[] = [];
+  let active = -1;
+  const note = $('place-note');
+  // Ignore accents, periods, apostrophes and commas inside names, and treat "Saint" as "St".
+  const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.’'‘]/g, '').replace(/[,\s-]+/g, ' ').replace(/^saint /, 'st ').trim();
+
+  function toPlace(c: City, other?: string): Place {
+    const where = [c[1], c[2]].filter(Boolean).join(', ');
+    return { name: c[0], shown: other ? `${other} (${c[0]})` : c[0], where, label: [c[0], where].filter(Boolean).join(', '), tz: c[3], lon: c[4], key: norm(other ?? c[0]), whereKey: norm(where) };
+  }
+  function buildPlaces(base: City[]) {
+    const all = base.concat(EXTRA_CITIES).sort((a, b) => b[5] - a[5]);
+    const first = new Map<string, City>();
+    for (const c of all) for (const k of [`${c[0]}|${c[2]}`, `${c[0]}|${c[2]}|${c[1]}`]) if (!first.has(k)) first.set(k, c);
+    const others = new Map<City, string[]>();
+    for (const [k, names] of Object.entries(OTHER_NAMES)) { const c = first.get(k); if (c) others.set(c, names); }
+    return all.flatMap((c) => [toPlace(c), ...(others.get(c) ?? []).map((o) => toPlace(c, o))]);
+  }
   function loadCities() {
-    loading ??= fetch('/data/cities.json').then((r) => r.json()).then((d) => (cities = d));
+    loading ??= fetch('/data/cities.json').then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then((d: City[]) => (cities = buildPlaces(d))).catch((e) => { loading = null; throw e; });
     return loading;
   }
 
-  function search(q: string) {
-    const n = norm(q.trim());
-    if (!cities || n.length < 2) return [];
-    const parts = n.split(/\s*,\s*/);
-    const head = parts[0];
-    const out: City[] = [];
-    const later: City[] = [];
-    for (const c of cities) {
-      const name = norm(c[0]);
-      const rest = norm(c[1] + ' ' + c[2]);
-      const okRest = parts.slice(1).every((p) => rest.includes(p));
-      if (!okRest) continue;
-      if (name.startsWith(head)) out.push(c);
-      else if (name.includes(head)) later.push(c);
-      if (out.length >= 8) break;
+  function find(head: string, rest: string[]) {
+    const starts: Place[] = [], within: Place[] = [], seen = new Set<string>();
+    for (const c of cities!) {
+      if (!rest.every((p) => c.whereKey.includes(p) || c.whereKey.includes(SHORT_PLACES[p] ?? p))) continue;
+      const at = c.key.indexOf(head);
+      if (at < 0 || seen.has(c.label)) continue;
+      seen.add(c.label);
+      (at === 0 ? starts : within).push(c);
+      if (starts.length >= 60) break;
     }
-    return out.concat(later).slice(0, 8);
+    // Exact names first, then the biggest places.
+    return starts.filter((c) => c.key === head).concat(starts.filter((c) => c.key !== head), within).slice(0, 8);
+  }
+  function search(q: string) {
+    if (!cities) return [];
+    const parts = q.split(',').map(norm).filter(Boolean);
+    if (!parts.length || parts[0].length < 2) return [];
+    let out = find(parts[0], parts.slice(1));
+    if (!out.length) out = find(norm(q), []);                       // "Washington, D.C."
+    const words = parts[0].split(' ');                              // "boston ma", "new york usa"
+    for (let i = words.length - 1; i > 0 && !out.length; i--) out = find(words.slice(0, i).join(' '), [words.slice(i).join(' '), ...parts.slice(1)]);
+    return out;
   }
 
   function showList() {
     listEl.innerHTML = matches.map((c, i) =>
-      `<li role="option" id="opt-${i}" aria-selected="${i === active}"><b>${esc(c[0])}</b> <span>${esc([c[1], c[2]].filter(Boolean).join(', '))}</span></li>`).join('')
-      || (place.value.trim().length >= 2 && cities ? '<li class="none">No match. Try the nearest big city, or choose a time zone below.</li>' : '');
-    const open = listEl.innerHTML !== '';
-    listEl.hidden = !open;
-    place.setAttribute('aria-expanded', String(open));
+      `<li role="option" id="opt-${i}" aria-selected="${i === active}"><b>${esc(c.shown)}</b> <span>${esc(c.where)}</span></li>`).join('');
+    listEl.hidden = !matches.length;
+    place.setAttribute('aria-expanded', String(!!matches.length));
     if (active >= 0) place.setAttribute('aria-activedescendant', `opt-${active}`); else place.removeAttribute('aria-activedescendant');
   }
+  function closeList() { matches = []; active = -1; showList(); }
 
-  function pick(i: number) {
-    const c = matches[i];
+  function pick(c: Place | undefined) {
     if (!c) return;
-    chosen = { label: label(c), tz: c[3], lon: c[4] };
+    chosen = { label: c.label, tz: c.tz, lon: c.lon };
     place.value = chosen.label;
-    matches = []; active = -1; showList();
-    $('err-place').textContent = '';
+    note.textContent = '';
+    closeList();
+    clearErr('err-place');
+  }
+  // Typed but not picked: accept it when only one place fits.
+  function acceptTyped() {
+    if (chosen || !cities || !place.value.trim()) return;
+    const m = search(place.value);
+    if (m.length === 1) pick(m[0]);
   }
 
-  place.addEventListener('focus', () => { loadCities().then(() => { if (place.value && !chosen) { matches = search(place.value); showList(); } }); });
-  place.addEventListener('input', async () => {
-    chosen = null;
-    await loadCities();
-    matches = search(place.value); active = -1; showList();
-  });
+  async function lookUp() {
+    if (!cities) note.textContent = 'Loading cities…';
+    try { await loadCities(); } catch { note.textContent = 'The city list didn’t load. Choose a time zone below instead.'; return; }
+    if (chosen) { note.textContent = ''; return; }
+    const typed = place.value.trim();
+    matches = document.activeElement === place ? search(typed) : []; active = -1; showList();
+    note.textContent = typed.length >= 2 && !search(typed).length ? 'No match. Try the nearest big city, or choose a time zone below.' : '';
+  }
+  place.addEventListener('focus', () => { if (place.value && !chosen) lookUp(); else loadCities().catch(() => {}); });
+  place.addEventListener('input', () => { chosen = null; lookUp(); });
   place.addEventListener('keydown', (e) => {
     if (listEl.hidden || !matches.length) return;
     if (e.key === 'ArrowDown') { active = (active + 1) % matches.length; showList(); e.preventDefault(); }
     else if (e.key === 'ArrowUp') { active = (active - 1 + matches.length) % matches.length; showList(); e.preventDefault(); }
-    else if (e.key === 'Enter' && active >= 0) { pick(active); e.preventDefault(); }
-    else if (e.key === 'Escape') { matches = []; active = -1; showList(); }
+    else if (e.key === 'Enter' && active >= 0) { pick(matches[active]); e.preventDefault(); }
+    else if (e.key === 'Escape') closeList();
   });
   listEl.addEventListener('mousedown', (e) => {
     const li = (e.target as HTMLElement).closest('li[role=option]');
-    if (li) { e.preventDefault(); pick(Number(li.id.slice(4))); }
+    if (li) { e.preventDefault(); pick(matches[Number(li.id.slice(4))]); }
   });
-  place.addEventListener('blur', () => setTimeout(() => { listEl.hidden = true; place.setAttribute('aria-expanded', 'false'); }, 120));
+  place.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== place) { closeList(); acceptTyped(); } }, 120));
 
   $('use-tz').addEventListener('click', async () => {
     tzBox.hidden = !tzBox.hidden;
@@ -210,37 +259,74 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
     }
   });
 
-  notime.addEventListener('change', () => { time.disabled = notime.checked; if (notime.checked) time.value = ''; $('err-time').textContent = ''; });
+  tzSel.addEventListener('change', () => { if (tzSel.value) clearErr('err-place'); });
+
+  function setNoTime(on: boolean) {
+    notime.checked = on; time.disabled = on; roughBox.hidden = !on; $('hint-time').hidden = on;
+    if (on) time.value = ''; else rough.value = '';
+  }
+  notime.addEventListener('change', () => { setNoTime(notime.checked); clearErr('err-time'); });
+  time.addEventListener('input', () => { if (time.value) clearErr('err-time'); });
+
+  // Each message goes away as soon as its field is fixed.
+  function setErr(id: string, msg: string) {
+    $(id).textContent = msg;
+    $(id).parentElement!.querySelectorAll('select, input').forEach((el) => { if (msg) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid'); });
+  }
+  function clearErr(id: string) {
+    setErr(id, '');
+    if (!form.querySelector('.err:not(:empty)')) status.textContent = '';
+  }
+  function dateError() {
+    if (!year.value || !month.value || !day.value) return 'Choose your birth month, day and year.';
+    return new Date(`${year.value}-${month.value}-${day.value}T12:00:00Z`).getUTCDate() === Number(day.value) ? '' : `${MONTHS[Number(month.value) - 1]} ${year.value} doesn’t have a day ${Number(day.value)}. Check the date.`;
+  }
+  for (const el of [month, day, year]) el.addEventListener('change', () => {
+    if (!year.value || !month.value || !day.value) return;
+    const msg = dateError();
+    if (msg) setErr('err-date', msg); else clearErr('err-date');
+  });
+  form.querySelectorAll('input[name=sex]').forEach((el) => el.addEventListener('change', () => clearErr('err-sex')));
 
   // ------------------------------------------------------------ submit
-  type Req = { date: string; time?: string; timezone: string; sex: string; longitude?: number };
+  type Req = { date: string; time?: string; hourBranch?: string; timezone: string; sex: string; longitude?: number };
 
-  function readForm(): { req: Req; placeLabel: string } | null {
+  function readForm(): { req: Req; placeLabel: string; about: string } | null {
+    acceptTyped();
     let ok = true;
-    const set = (id: string, msg: string) => { $(id).textContent = msg; if (msg) ok = false; };
+    const set = (id: string, msg: string) => { setErr(id, msg); if (msg) ok = false; };
     const date = `${year.value}-${month.value}-${day.value}`;
-    const valid = year.value && month.value && day.value && new Date(`${date}T12:00:00Z`).getUTCDate() === Number(day.value);
-    set('err-date', valid ? '' : (year.value && month.value && day.value ? 'That date doesn’t exist. Check the day.' : 'Choose your birth month, day and year.'));
-    set('err-time', notime.checked || time.value ? '' : 'Add your birth time, or tick “I don’t know my birth time”.');
+    set('err-date', dateError());
+    set('err-time', notime.checked || time.value ? '' : 'Add your birth time, or tick “I don’t know the exact time”.');
     const tz = !tzBox.hidden && tzSel.value ? tzSel.value : chosen?.tz;
-    set('err-place', tz ? '' : 'Choose your birthplace from the list, or pick a time zone.');
+    set('err-place', tz ? '' : (place.value.trim() ? 'Pick your city from the list, or choose a time zone.' : 'Add your birthplace, or choose a time zone.'));
     const sex = (form.querySelector('input[name=sex]:checked') as HTMLInputElement | null)?.value;
     set('err-sex', sex ? '' : 'Choose one. It sets the direction of your luck cycles.');
     if (!ok) return null;
     const req: Req = { date, timezone: tz!, sex: sex! };
+    let about = '';
     if (!notime.checked) req.time = time.value.slice(0, 5);
+    else if (rough.value) {
+      about = rough.value;
+      if (about[0] === 't') req.time = about.slice(1); else req.hourBranch = about;
+    }
     if (chosen && tz === chosen.tz && chosen.lon != null) req.longitude = chosen.lon;
-    return { req, placeLabel: !tzBox.hidden && tzSel.value ? tzSel.value.replace(/_/g, ' ') : chosen!.label };
+    return { req, about, placeLabel: !tzBox.hidden && tzSel.value ? tzSel.value.replace(/_/g, ' ') : chosen!.label };
   }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const r = readForm();
-    if (!r) { status.textContent = 'A few details are missing.'; (form.querySelector('.err:not(:empty)')?.parentElement?.querySelector('select,input') as HTMLElement | null)?.focus(); return; }
-    await getChart(r.req, r.placeLabel, true);
+    if (!r) {
+      status.textContent = 'Some details need another look. The notes above say what to fix.';
+      const bad = form.querySelector('.err:not(:empty)');
+      (bad?.id === 'err-date' && month.value && year.value ? day : bad?.parentElement?.querySelector('select, input') as HTMLElement | null)?.focus();
+      return;
+    }
+    await getChart(r.req, r.placeLabel, r.about, true);
   });
 
-  async function getChart(req: Req, placeLabel: string, scroll: boolean) {
+  async function getChart(req: Req, placeLabel: string, about: string, scroll: boolean) {
     const btn = $('go') as HTMLButtonElement;
     btn.disabled = true; status.textContent = 'Working out your chart…';
     try {
@@ -248,8 +334,8 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error?.message || (res.status === 429 ? 'Too many charts in a minute. Try again shortly.' : 'Something went wrong. Please try again.'));
       status.textContent = '';
-      render(data, req, placeLabel);
-      try { localStorage.setItem(KEY, JSON.stringify({ req, placeLabel })); } catch {}
+      render(data, req, placeLabel, about);
+      try { localStorage.setItem(KEY, JSON.stringify({ req, placeLabel, about })); } catch {}
       if (scroll) { result.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); $('dm-title').focus({ preventScroll: true }); }
     } catch (err) {
       status.textContent = err instanceof Error && err.message !== 'Failed to fetch' ? err.message : 'We couldn’t reach the chart. Check your connection and try again.';
@@ -261,11 +347,14 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   const elDot = (e: string) => `<i class="dot" style="background:var(--${esc(e)})"></i>`;
   const POS: Record<string, string> = { year: 'Year', month: 'Month', day: 'Day', hour: 'Hour' };
 
-  function notices(c: any, req: Req) {
+  function notices(c: any, about: string) {
     const out: string[] = [];
+    if (about) out.push(`You gave a rough time, ${esc(aboutText(about))}. If you were born a little before or after that, your ${about === 'hai' || about === 't23:30' ? 'day and hour pillars' : 'hour pillar'} could change.`);
     for (const n of c.notices) {
-      if (n.code === 'unknown_time') out.push('No birth time, so your chart has three pillars. Everything else still works, except where we say so.');
-      if (n.code === 'dst_removed') out.push(`Summer time was in effect, so we used ${esc(n.standardTime.slice(11, 16))} standard time. Every Bazi chart is worked out this way.`);
+      if (n.code === 'unknown_time') out.push(c.favorable
+        ? 'No birth time, so your chart has three pillars. We tried all twelve possible hours, and they agree on your favorable elements.'
+        : `No birth time, so your chart has three pillars. Your favorable elements depend on the hour. ${ADD_TIME}`);
+      if (n.code === 'dst_removed' && !about) out.push(`Summer time was in effect, so we used ${esc(n.standardTime.slice(11, 16))} standard time. Every Bazi chart is worked out this way.`);
       if (n.code === 'nonexistent_time') out.push('That clock time didn’t exist on your birth date, because the clocks jumped forward that night. Please double-check your time.');
       if (n.code === 'ambiguous_time') out.push('That clock time happened twice on your birth date, because the clocks went back. We used the first one.');
       if (n.code === 'near_solar_term') {
@@ -278,35 +367,43 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
     return out.map((t) => `<li>${t}</li>`).join('');
   }
 
+  const ADD_TIME = '<button type="button" class="link" data-add-time>Add my birth time</button>';
+  const aboutText = (v: string) => { const t = [...rough.options].find((o) => o.value === v)?.text ?? ''; return t[0] === 'M' ? 'm' + t.slice(1) : t; };
+
   function pillarCard(p: any) {
     if (!p) return `<div class="pl empty"><span class="pos">Hour</span><span>Unknown</span></div>`;
     const s = p.stem, b = p.branch;
     return `<div class="pl${p.position === 'day' ? ' me' : ''}">
       <span class="pos">${POS[p.position]}</span>
+      <span class="part">Stem</span>
       <span class="ch zh" style="color:${ink(s.element)}">${esc(s.char)}</span>
       <span class="nm">${esc(s.name)}</span>
+      <span class="part">Branch</span>
       <span class="ch zh" style="color:${ink(b.element)}">${esc(b.char)}</span>
       <span class="nm">${esc(ANIMAL[b.animal] ?? cap(b.animal))} · ${esc(El(b.element))}</span>
       ${p.position === 'day' ? '<span class="tag">You</span>' : ''}</div>`;
   }
 
-  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const niceDate = (d: string) => { const [y, m, dd] = d.split('-'); return `${Number(dd)} ${MONTHS[Number(m) - 1]} ${y}`; };
   const niceTime = (t: string) => { const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 
-  function render(c: any, req: Req, placeLabel: string) {
+  function render(c: any, req: Req, placeLabel: string, about: string) {
     const dm = c.dayMaster, dmEl = El(dm.element), words = DAY_MASTER[dm.char];
     const fav: string[] = c.favorable?.elements ?? [];
     const st = c.strength;
     const sKey = st.verdict === 'strong' ? 'strong' : st.verdict === 'weak' ? 'weak' : 'unknown';
     const S = STRENGTH[sKey];
     const w = c.elements.weighted, cnt = c.elements.count;
+    const CYCLE = ['Wood', 'Fire', 'Earth', 'Metal', 'Water'], at = CYCLE.indexOf(dmEl);
+    const roles = { dm: dmEl, creates: CYCLE[(at + 4) % 5], output: CYCLE[(at + 1) % 5], wealth: CYCLE[(at + 2) % 5], officer: CYCLE[(at + 3) % 5] };
     const max = Math.max(...Object.values(w) as number[], 0.1);
     const elems: Element[] = ['wood', 'fire', 'earth', 'metal', 'water'];
 
-    const tests = st.tests ? `<ul class="tests">${(['season', 'roots', 'support'] as const).map((k) =>
-      `<li class="${st.tests[k] ? 'yes' : 'no'}"><span aria-hidden="true">${st.tests[k] ? '✓' : '–'}</span> ${esc(fill(TESTS[k][st.tests[k] ? 'yes' : 'no'], { dm: dmEl }))}</li>`).join('')}</ul>
-      <p class="soft small">Two of these three make a chart strong.</p>` : '';
+    const kinds = ['season', 'roots', 'support'] as const;
+    const yeses = st.tests ? kinds.filter((k) => st.tests[k]).length : 0;
+    const tests = st.tests ? `<p class="tests-q">${esc(TESTS_INTRO)}</p><ul class="tests">${kinds.map((k) =>
+      `<li><span>${esc(fill(TESTS[k], { dm: dmEl }))}</span> <b class="${st.tests[k] ? 'yes' : 'no'}">${st.tests[k] ? 'Yes' : 'No'}</b></li>`).join('')}</ul>
+      <p class="soft small">${esc(fill(TESTS_RESULT, { n: `${yeses} yes` }))}</p>` : '';
 
     const bring = fav.map((e) => {
       const b = BRING_IN[e as Element];
@@ -322,11 +419,18 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
     let note = '';
     if (yr) {
       const animal = ANIMAL[yr.branch.animal] ?? cap(yr.branch.animal);
-      note = fill(c.favorable && yr.tags.stem ? YEAR_NOTE.known : YEAR_NOTE.unknown, {
+      note = fill(!(c.favorable && yr.tags.stem) ? YEAR_NOTE.unknown : yr.tags.stem === yr.tags.branch ? YEAR_NOTE.same : YEAR_NOTE.split, {
         year: String(yr.year), name: `${El(yr.stem.element)} ${animal}`, chars: `${yr.stem.char}${yr.branch.char}`,
         stemEl: El(yr.stem.element), stemTag: TAG_WORD[yr.tags.stem] ?? '', animal, branchEl: El(yr.branch.element), branchTag: TAG_WORD[yr.tags.branch] ?? '',
       });
     }
+
+    const yearLate = yr && new Date().getFullYear() > yr.year ? fill(YEAR_NOT_YET, { year: String(yr.year) }) : '';
+    const hiddenOnly = elems.filter((e) => cnt[e] === 0 && w[e] > 0).map(El), none = elems.filter((e) => !w[e]).map(El);
+    const barsMore = [
+      none.length ? `You have no ${none.length > 1 ? none.slice(0, -1).join(', ') + ' or ' + none[none.length - 1] : none[0]}.` : '',
+      hiddenOnly.length ? `${list(hiddenOnly)} ${hiddenOnly.length > 1 ? 'don’t' : 'doesn’t'} show in the pillars above, because ${hiddenOnly.length > 1 ? 'they are' : 'it is'} hidden inside a branch.` : '',
+    ].filter(Boolean).join(' ');
 
     const conv = c.conventions;
     const alts: string[] = [];
@@ -342,40 +446,49 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
       <span class="zh" style="color:${ink(l.stem.element)}">${esc(l.stem.char)}</span><span class="zh" style="color:${ink(l.branch.element)}">${esc(l.branch.char)}</span>
       <span class="soft">${esc(El(l.stem.element))} ${esc(ANIMAL[l.branch.animal] ?? l.branch.animal)}</span>${l.current ? '<em>now</em>' : ''}</li>`).join('');
 
-    const ns = notices(c, req);
+    const ns = notices(c, about);
+    const when = about ? `about ${aboutText(about)}` : req.time ? niceTime(req.time) : 'time unknown';
+    const now = c.luck.pillars.find((l: any) => l.current);
     result.innerHTML = `<div class="wrap">
       <header class="dm" style="--el:${ink(dm.element)}">
-        <p class="eyebrow-s">${esc(placeLabel)} · ${esc(niceDate(req.date))}${req.time ? ' · ' + esc(niceTime(req.time)) : ' · time unknown'}</p>
+        <p class="eyebrow-s">${esc(placeLabel)} · ${esc(niceDate(req.date))} · ${esc(when)} · <button type="button" class="link" data-edit>Change</button></p>
         <h2 id="dm-title" tabindex="-1">You are ${esc(dm.name)} <span class="zh">${esc(dm.char)}</span></h2>
         <p class="dm-line">${esc(words?.line ?? '')}</p>
-        <p class="soft">Your Day Master is the stem of the day you were born: the “you” in your chart. Its image is ${esc(words?.image ?? '')}.</p>
+        <p class="soft">Your Day Master is the top character of your Day pillar: the “you” in your chart. Its image is ${esc(words?.image ?? '')}.</p>
         <p class="soft small">${esc(DAY_MASTER_SOURCE)}</p>
         ${ns ? `<ul class="notes">${ns}</ul>` : ''}
       </header>
+      <p class="soft key">${esc(PILLARS_KEY)}${req.date.slice(5, 7) <= '02' ? ' ' + esc(PILLARS_KEY_EARLY) : ''}</p>
       <div class="pillars">${c.pillars.map(pillarCard).join('')}</div>
       <div class="two">
         <section class="card">
           <h3>Your five elements</h3>
-          <div class="bars">${elems.map((e) => `<div class="bar${fav.includes(e) ? ' fav' : ''}"><span>${esc(El(e))}</span><i style="width:${Math.max(4, (w[e] / max) * 100).toFixed(0)}%;background:var(--${e})"></i><span class="soft">${fav.includes(e) ? 'favorable' : ''}</span></div>`).join('')}</div>
-          <p class="soft small">Bar length counts the visible characters and the hidden stems inside each branch. ${elems.filter((e) => cnt[e] === 0).length ? `No visible ${esc(list(elems.filter((e) => cnt[e] === 0).map(El)))} in your pillars.` : ''}</p>
+          <div class="bars">${elems.map((e) => `<div class="bar"><span>${esc(El(e))}</span>${w[e] ? `<i style="width:${Math.max(4, (w[e] / max) * 100).toFixed(0)}%;background:var(--${e})"></i>` : '<span class="soft">none</span>'}</div>`).join('')}</div>
+          <p class="soft small">${esc(BARS_NOTE)} ${esc(barsMore)}</p>
         </section>
         <section class="card">
           <h3>${esc(S.title)}</h3>
-          <p>${esc(fill(S.body, { dm: dmEl }))}</p>
+          <p>${esc(fill(S.body, roles))}</p>
+          ${sKey === 'unknown' ? '<p><button type="button" data-add-time>Add my birth time</button></p>' : ''}
           ${tests}
           ${fav.length ? `<p class="favs">Your favorable elements, most helpful first: ${fav.map((e) => `<span class="chip" style="background:var(--${esc(e)})">${esc(El(e))}</span>`).join(' ')}</p>` : ''}
         </section>
       </div>
       ${bring ? `<h2 class="sec">Small ways to bring in your elements</h2><div class="brings">${bring}</div><p class="soft small">${esc(BRING_IN_NOTE)}</p>` : ''}
-      ${note ? `<section class="card year"><h3>This year</h3><p>${esc(note).replace(/\(([\u4e00-\u9fff]+)\)/, '(<span class="zh">$1</span>)')}</p></section>` : ''}
+      ${note ? `<section class="card year"><h3>This Bazi year</h3><p>${esc(note).replace(/\(([\u4e00-\u9fff]+)\)/, '(<span class="zh">$1</span>)')}</p>
+        <p class="soft small">${c.favorable ? esc(YEAR_MEANING) + ' ' : ''}${esc(yearLate)}</p></section>` : ''}
+      <section class="card year">
+        <h3>Your 10-year luck cycles</h3>
+        <p>Each cycle brings its own pair of elements for about ten years. ${now ? `You’re in your ${esc(El(now.stem.element))} ${esc(ANIMAL[now.branch.animal] ?? now.branch.animal)} cycle, which started at age ${now.startAge.years}.` : ''}</p>
+        <ol class="luck" tabindex="0" aria-label="Luck cycles by starting age">${luck}</ol>
+        <p class="soft small">Your birth year and gender set the direction. Yours moves ${esc(c.luck.direction)}, and the first cycle starts at age ${c.luck.start.age.years}${c.luck.start.age.months ? ` and ${c.luck.start.age.months} month${c.luck.start.age.months === 1 ? '' : 's'}` : ''}.${req.time && !about ? '' : ' Without an exact birth time, the ages are approximate.'}</p>
+      </section>
       <details class="card more">
-        <summary>Show the details: Ten Gods, hidden stems, luck pillars</summary>
+        <summary>See the details: Ten Gods and hidden stems</summary>
+        <p class="soft small">${esc(TEN_GODS_NOTE)}</p>
         <div class="scroll"><table><thead><tr><th>Pillar</th><th>Stem and Ten God</th><th>Branch and hidden stems</th></tr></thead><tbody>${detailRows}</tbody></table></div>
-        <h3>Luck pillars</h3>
-        <p class="soft small">Ten-year cycles, moving ${esc(c.luck.direction)}. The first starts at age ${c.luck.start.age.years}${c.luck.start.age.months ? ` and ${c.luck.start.age.months} months` : ''}.</p>
-        <ol class="luck">${luck}</ol>
         <h3>How we worked it out</h3>
-        <p class="soft small">Time zone ${esc(conv.timezone)}${conv.pillarTime ? `, ${esc(conv.utcOffset)} at birth. The pillars use ${esc(conv.pillarTime.slice(11, 16))} local standard time` : ''}. The year starts at <span class="zh">立春</span> (Start of Spring), months follow the solar terms, and 11 PM to midnight counts as the next day. We don’t adjust for true solar time, which matches most calculators.</p>
+        <p class="soft small">Time zone ${esc(conv.timezone)}${conv.pillarTime && !about ? `, ${esc(conv.utcOffset)} at birth. The pillars use ${esc(conv.pillarTime.slice(11, 16))} local standard time` : ''}. The year starts at <span class="zh">立春</span> (Start of Spring), months follow the solar terms, and 11 PM to midnight counts as the next day. We don’t adjust for true solar time, which matches most calculators.</p>
         ${alts.length ? `<h3>Other schools</h3><ul class="soft small">${alts.map((a) => `<li>${a}</li>`).join('')}</ul>` : ''}
       </details>
     </div>`;
@@ -384,9 +497,9 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
     ($('f-dm') as HTMLInputElement).value = `${dm.name} ${dm.char}`;
     ($('f-strength') as HTMLInputElement).value = st.verdict ?? 'depends on hour';
     ($('f-fav') as HTMLInputElement).value = fav.map(El).join(', ');
-    $('save-copy').textContent = fav.length
-      ? `Your chart is saved in this browser. Join the Just in Case Club for notes written for ${dm.name} charts, and first word when ${list(fav.map(El))} pieces launch.`
-      : `Your chart is saved in this browser. Join the Just in Case Club for notes written for ${dm.name} charts.`;
+    $('save-copy').textContent = `Your chart is saved in this browser. If you’d like to hear from us, join the Just in Case Club. The first email will tell you when the full site opens. After that, expect an occasional club note: seasonal tips and new guides for ${dm.name} charts${fav.length ? `, and first word when our charms for ${list(fav.map(El))} are ready` : ''}. Nothing pushy.`;
+    const lane = result.querySelector('.luck') as HTMLElement | null, cur = lane?.querySelector('.now') as HTMLElement | null;
+    if (lane && cur) lane.scrollLeft = cur.offsetLeft - lane.offsetLeft - 60;
     save.hidden = false;
   }
 
@@ -409,26 +522,33 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   });
 
   // ------------------------------------------------------------ remembered chart
-  function restore(s: { req: Req; placeLabel: string }) {
+  type Saved = { req: Req; placeLabel: string; about?: string };
+  function restore(s: Saved) {
     const [y, m, d] = s.req.date.split('-');
     year.value = y; month.value = m; day.value = d;
-    if (s.req.time) { time.value = s.req.time; notime.checked = false; time.disabled = false; } else { notime.checked = true; time.disabled = true; }
+    if (s.req.time && !s.about) { setNoTime(false); time.value = s.req.time; } else { setNoTime(true); rough.value = s.about ?? ''; }
     place.value = s.placeLabel; chosen = { label: s.placeLabel, tz: s.req.timezone, lon: s.req.longitude ?? null };
     (form.querySelector(`input[name=sex][value=${s.req.sex}]`) as HTMLInputElement | null)?.click();
   }
-  let saved: { req: Req; placeLabel: string } | null = null;
+  let saved: Saved | null = null;
   try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
   if (saved?.req) {
     restore(saved);
     const el = $('saved');
     el.innerHTML = 'Welcome back. <button type="button" class="link" id="show-saved">Show my saved chart</button>';
     el.hidden = false;
-    $('show-saved').addEventListener('click', () => getChart(saved!.req, saved!.placeLabel, true));
+    $('show-saved').addEventListener('click', () => getChart(saved!.req, saved!.placeLabel, saved!.about ?? '', true));
   }
-  $('edit').addEventListener('click', () => { form.scrollIntoView({ behavior: 'smooth' }); month.focus({ preventScroll: true }); });
+  const toForm = (el: HTMLElement) => { form.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); el.focus({ preventScroll: true }); };
+  $('edit').addEventListener('click', () => toForm(month));
+  result.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('[data-edit]')) toForm(month);
+    if (t.closest('[data-add-time]')) toForm(rough);
+  });
   $('forget').addEventListener('click', () => {
     try { localStorage.removeItem(KEY); } catch {}
-    form.reset(); chosen = null; time.disabled = false;
+    form.reset(); chosen = null; setNoTime(false); note.textContent = '';
     result.hidden = true; result.innerHTML = ''; save.hidden = true; $('saved').hidden = true;
     status.textContent = 'Forgotten. Nothing about your chart is left on this device.';
     form.scrollIntoView({ behavior: 'smooth' });
@@ -443,25 +563,26 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   .card { background: var(--card); border: 1px solid var(--rule); border-radius: 22px; padding: clamp(18px, 3vw, 28px); }
   .form { box-shadow: 0 24px 60px -32px rgba(42, 33, 64, .35); display: grid; gap: 18px; }
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-  legend, .field > label:first-child, #tz-box label { font-weight: 600; font-size: 15px; margin-bottom: 6px; display: block; padding: 0; }
-  .date { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, .8fr) minmax(0, 1fr); gap: 8px; }
+  legend, .field > label:first-child, #tz-box label, #rough-box label { font-weight: 600; font-size: 15px; margin-bottom: 6px; display: block; padding: 0; }
+  .date { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px; }
   select, input[type=time], input[type=text], input[type=email] { width: 100%; font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 14px; padding: 12px 14px; min-height: 48px; }
   input:disabled { opacity: .5; }
   .check, .radios label { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; min-height: 44px; margin-right: 18px; cursor: pointer; }
   .check input, .radios input { width: 20px; height: 20px; accent-color: var(--ink); }
   .hint { font-size: 14px; color: var(--soft); margin: 4px 0 0; }
   .err { font-size: 14px; color: var(--fire); margin: 4px 0 0; }
-  .err:empty { display: none; }
+  .note { font-size: 14px; margin: 6px 0 0; }
+  #rough-box { margin: 4px 0 6px; }
+  .err:empty, .note:empty { display: none; }
   .combo { position: relative; }
   #place-list { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 6px; list-style: none; background: var(--card); border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 18px 40px -20px rgba(42, 33, 64, .4); max-height: 320px; overflow: auto; }
   #place-list li { padding: 10px 12px; border-radius: 10px; cursor: pointer; }
   #place-list li span { color: var(--soft); font-size: 14px; }
   #place-list li[aria-selected=true], #place-list li[role=option]:hover { background: var(--bg); }
-  #place-list li.none { color: var(--soft); cursor: default; font-size: 14px; }
   #tz-box { margin-top: 10px; }
   button { font: 500 16px/1 var(--sans); color: var(--bg); background: var(--ink); border: 0; border-radius: 999px; padding: 15px 24px; cursor: pointer; min-height: 48px; }
   button:disabled { opacity: .6; cursor: default; }
-  :global(button.link) { background: none; color: inherit; padding: 0; min-height: 0; font: inherit; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  :global(button.link) { background: none; border: 0; cursor: pointer; color: inherit; padding: 0; min-height: 0; font: inherit; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
   .status { font-size: 15px; margin: 0; }
   .status:empty { display: none; }
   .saved[hidden] { display: none; }
@@ -490,12 +611,17 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   .result :global(.two) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
   .result :global(h3) { font-size: 24px; }
   .result :global(.bars) { display: grid; gap: 8px; margin-bottom: 10px; }
-  .result :global(.bar) { display: grid; grid-template-columns: 4.2em minmax(0, 1fr) 5.5em; gap: 10px; align-items: center; font-size: 15px; }
+  .result :global(.bar) { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); gap: 10px; align-items: center; font-size: 15px; }
   .result :global(.bar i) { display: block; height: 14px; border-radius: 7px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); }
-  .result :global(.bar.fav span:first-child) { font-weight: 600; }
   .result :global(.tests) { list-style: none; padding: 0; margin: 0 0 6px; }
   .result :global(.tests li) { padding: 6px 0; border-top: 1px solid var(--rule); }
-  .result :global(.tests li.no) { color: var(--soft); }
+  .result :global(.tests li) { display: flex; justify-content: space-between; gap: 14px; }
+  .result :global(.tests b.no) { font-weight: 400; color: var(--soft); }
+  .result :global(.tests-q) { margin-bottom: 8px; }
+  .result :global(button[data-add-time]:not(.link)) { font: 500 16px/1 var(--sans); color: var(--bg); background: var(--ink); border: 0; border-radius: 999px; padding: 15px 24px; min-height: 48px; cursor: pointer; }
+  .result :global(.more summary + p) { margin-top: 10px; }
+  .result :global(.key) { max-width: 72ch; }
+  .result :global(.part) { font-size: 12px; line-height: 1.2; color: var(--soft); margin-top: 6px; }
   .result :global(.favs) { margin: 14px 0 0; }
   .result :global(.chip) { display: inline-block; color: var(--bg); border-radius: 99px; padding: 3px 12px; font-size: 15px; font-weight: 600; margin: 2px 2px; }
   .result :global(.chip[style*=metal]) { color: #2A2140; }
@@ -507,7 +633,10 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   .result :global(.dot) { width: 14px; height: 14px; border-radius: 50%; display: inline-block; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 15%, transparent); }
   .result :global(.year) { margin-top: 24px; }
   .result :global(.more) { margin-top: 24px; }
-  .result :global(.more summary) { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+  .result :global(.more summary) { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; }
+  .result :global(.more summary::-webkit-details-marker) { display: none; }
+  .result :global(.more summary::after) { content: ''; flex: none; width: 9px; height: 9px; margin-right: 4px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
+  .result :global(.more[open] summary::after) { transform: translateY(2px) rotate(-135deg); }
   .result :global(.more h3) { font-size: 20px; margin-top: 22px; }
   .result :global(.scroll) { overflow-x: auto; }
   .result :global(table) { border-collapse: collapse; width: 100%; font-size: 15px; margin-top: 10px; }
@@ -533,10 +662,11 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
     .result :global(.two) { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 520px) {
+    .date select { padding-left: 10px; padding-right: 6px; }
     .result :global(.pillars) { gap: 6px; }
     .result :global(.pl) { padding: 12px 2px 12px; border-radius: 16px; }
     .result :global(.nm) { font-size: 12px; }
-    .result :global(.bar) { grid-template-columns: 4em minmax(0, 1fr) 4.8em; font-size: 14px; }
+    .result :global(.bar) { grid-template-columns: 4em minmax(0, 1fr); font-size: 14px; }
     .row button { width: 100%; }
   }
 </style>

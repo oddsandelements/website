@@ -74,14 +74,15 @@ export const BRING_IN: Record<Element, { season: string; places: string[]; activ
 export const BRING_IN_NOTE = 'These are traditional associations, offered for fun and reflection. They aren\u2019t promises.';
 
 // Strength in plain words. {dm} = Day Master element, e.g. "Water". Skill: 12-wangshuai §3 and 13-yongshen §2.
+// {creates} feeds the Day Master, {output} is what it creates, {wealth} what it controls, {officer} what keeps it in check.
 export const STRENGTH = {
   strong: {
     title: 'Your chart runs strong',
-    body: 'Your {dm} has plenty of backing. Bazi balances a strong Day Master with elements that draw on it: the ones it creates, the ones it controls, and the ones that keep it in check.',
+    body: 'Your {dm} has plenty of backing. Bazi balances a strong Day Master with elements that draw on it: the one it creates ({output}), the one it controls ({wealth}), and the one that keeps it in check ({officer}).',
   },
   weak: {
     title: 'Your chart runs light',
-    body: 'Your {dm} could use more backing. Bazi balances a light Day Master with elements that support it: the one that creates it, and its own element.',
+    body: 'Your {dm} could use more backing. Bazi balances a light Day Master with elements that support it: the one that creates it ({creates}), and its own element ({dm}).',
   },
   unknown: {
     title: 'Strong or light? It depends on your birth hour',
@@ -89,20 +90,31 @@ export const STRENGTH = {
   },
 };
 
-// The three tests (得令, 得地, 得势). Two of three means strong.
+// The three tests (得令, 得地, 得势), asked as questions so every "yes" points the same way. Two of three means strong.
+export const TESTS_INTRO = 'This isn\u2019t about the longest bar. Bazi asks three questions:';
 export const TESTS = {
-  season: { yes: 'Born when {dm} is in season', no: 'Born when {dm} is out of season' },
-  roots: { yes: '{dm} is rooted in your branches', no: '{dm} has few roots in your branches' },
-  support: { yes: 'At least two other stems back {dm} up', no: 'Fewer than two other stems back {dm} up' },
+  season: 'Were you born in a season when {dm} is strong?',
+  roots: 'Does {dm} have roots in your branches?',
+  support: 'Do at least two other stems back {dm} up?',
 };
+export const TESTS_RESULT = '{n} out of 3. Two or more make a chart strong.';
+
+// Plain-word helpers for the pillars, bars, details and luck cycles.
+export const PILLARS_KEY = 'Each pillar has two characters. The top one, the stem, is an element. The bottom one, the branch, is an animal with an element of its own. The animal under Year is your Bazi zodiac sign.';
+export const PILLARS_KEY_EARLY = 'If you were born in January or February, it can differ from the sign you know, because the Bazi year starts in early February.';
+export const BARS_NOTE = 'The bars show how much of each element is in your chart. A short bar isn\u2019t always what you need. What helps depends on how much support your Day Master has.';
+export const TEN_GODS_NOTE = 'The Ten Gods are traditional names for how each character relates to your Day Master. Some sound dramatic, like Seven Killings or Rob Wealth, but they are labels, not predictions. Hidden stems are extra elements tucked inside each branch.';
 
 // This year's note. The skill tags the year's stem and branch separately and never adds them up into
 // a good or bad year (14-suiyun S1), so the note says each one on its own.
 // {year}, {name} (e.g. "Fire Horse"), {chars}, {stemEl}, {stemTag}, {animal}, {branchEl}, {branchTag}.
 export const YEAR_NOTE = {
-  known: '{year} is a {name} year ({chars}). For your chart, its stem, {stemEl}, is {stemTag}, and its branch, the {animal} ({branchEl}), is {branchTag}. Traditionally, a year\u2019s stem counts most.',
+  same: '{year} is a {name} year ({chars}). For your chart, its stem, {stemEl}, and its branch, the {animal} ({branchEl}), are both {stemTag}.',
+  split: '{year} is a {name} year ({chars}). For your chart, its stem, {stemEl}, is {stemTag}, and its branch, the {animal} ({branchEl}), is {branchTag}. Traditionally, a year\u2019s stem counts most.',
   unknown: '{year} is a {name} year ({chars}). Add your birth time to see how its elements sit with your chart.',
 };
+export const YEAR_MEANING = 'Favorable means the year brings an element that helps balance your chart. Unfavorable means it brings one that doesn\u2019t. Neither one says you will have a good or bad year.';
+export const YEAR_NOT_YET = 'The Bazi year changes in early February, so until then you are still in {year}.';
 
 export const TAG_WORD: Record<string, string> = { favorable: 'favorable', unfavorable: 'unfavorable', neutral: 'neutral' };
 
