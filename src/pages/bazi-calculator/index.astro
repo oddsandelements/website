@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 // Rough birth times. Traditional two-hour blocks; 11 PM to 1 AM is split because Bazi starts a new day at 11 PM.
-// Values starting with "t" are sent as a clock time, the others as the block's branch.
+// The value names the block; the script sends the block's middle as the clock time, so the API can take summer time off.
 const rough = [
   ['t00:30', 'Midnight to 1 AM'], ['chou', '1 to 3 AM'], ['yin', '3 to 5 AM'], ['mao', '5 to 7 AM'], ['chen', '7 to 9 AM'], ['si', '9 to 11 AM'],
   ['wu', '11 AM to 1 PM'], ['wei', '1 to 3 PM'], ['shen', '3 to 5 PM'], ['you', '5 to 7 PM'], ['xu', '7 to 9 PM'], ['hai', '9 to 11 PM'], ['t23:30', '11 PM to midnight'],
@@ -309,7 +309,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
     if (!notime.checked) req.time = time.value.slice(0, 5);
     else if (rough.value) {
       about = rough.value;
-      if (about[0] === 't') req.time = about.slice(1); else req.hourBranch = about;
+      req.time = midTime(about);
     }
     if (chosen && tz === chosen.tz && chosen.lon != null) req.longitude = chosen.lon;
     return { req, about, placeLabel: !tzBox.hidden && tzSel.value ? tzSel.value.replace(/_/g, ' ') : chosen!.label };
@@ -327,9 +327,15 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
     await getChart(r.req, r.placeLabel, r.about, true);
   });
 
+  // First hour of each two-hour block, by the clock.
+  const BLOCK: Record<string, number> = { chou: 1, yin: 3, mao: 5, chen: 7, si: 9, wu: 11, wei: 13, shen: 15, you: 17, xu: 19, hai: 21 };
+  const midTime = (v: string) => (v[0] === 't' ? v.slice(1) : `${String(BLOCK[v] + 1).padStart(2, '0')}:00`);
+
   async function getChart(req: Req, placeLabel: string, about: string, scroll: boolean) {
     const btn = $('go') as HTMLButtonElement;
     btn.disabled = true; status.textContent = 'Working out your chart…';
+    // Charts saved before summer time was handled for rough times hold the block itself.
+    if (req.hourBranch) { const { hourBranch, ...rest } = req; req = { ...rest, time: midTime(hourBranch) }; }
     try {
       const res = await fetch('/api/chart', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(req) });
       const data = await res.json().catch(() => ({}));
@@ -348,14 +354,35 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   const elDot = (e: string) => `<i class="dot" style="background:var(--${esc(e)})"></i>`;
   const POS: Record<string, string> = { year: 'Year', month: 'Month', day: 'Day', hour: 'Hour' };
 
+  // "3 to 5 PM", from minutes after midnight.
+  const clockText = (m: number) => { m = ((m % 1440) + 1440) % 1440; return m === 0 ? 'midnight' : m === 720 ? 'noon' : niceTime(`${Math.floor(m / 60)}:${m % 60}`).replace(':00', ''); };
+  const rangeText = (a: number, b: number) => { const x = clockText(a), y = clockText(b); return `${x.slice(-2) === y.slice(-2) && x !== 'midnight' ? x.slice(0, -3) : x} to ${y}`; };
+
+  // A rough time during summer time: a two-hour block by the clock covers two Bazi hours once the clock change is taken off.
+  function roughNotice(c: any, about: string) {
+    const gave = `You gave a rough time, ${esc(aboutText(about))}.`;
+    const dst = c.notices.find((n: any) => n.code === 'dst_removed');
+    const single = about[0] === 't', mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+    const shift = dst ? (mins(midTime(about)) - mins(dst.standardTime.slice(11, 16)) + 1440) % 1440 : 0;
+    const both = about === 't23:30' || (about === 'hai' && !shift) || (about === 't00:30' && shift > 0);
+    const edge = `If you were born a little before or after that, your ${both ? 'day and hour pillars' : 'hour pillar'} could change.`;
+    if (!shift) return `${gave} ${edge}`;
+    const start = single ? Number(about.slice(1, 3)) * 60 : BLOCK[about] * 60, end = start + (single ? 60 : 120);
+    const std = `Summer time was in effect, so that was ${rangeText(start - shift, end - shift)} standard time${start < shift ? ' the night before' : ''}`;
+    if (single || shift > 60) return `${gave} ${std}, and we used that. ${edge}`;
+    const used = c.pillars[3].branch.char, order = '子丑寅卯辰巳午未申酉戌亥', other = order[(order.indexOf(used) + 11) % 12];
+    return `${gave} ${std}. That covers two Bazi hours, <span class="zh">${other}</span> and <span class="zh">${used}</span>. We used <span class="zh">${used}</span>. If you were born before ${clockText(start + shift)}, enter ${clockText(start + shift / 2)} to see the <span class="zh">${other}</span> chart, because your pattern and favorable elements could be different.`;
+  }
+
   function notices(c: any, about: string) {
     const out: string[] = [];
-    if (about) out.push(`You gave a rough time, ${esc(aboutText(about))}. If you were born a little before or after that, your ${about === 'hai' || about === 't23:30' ? 'day and hour pillars' : 'hour pillar'} could change.`);
+    if (about) out.push(roughNotice(c, about));
     for (const n of c.notices) {
       if (n.code === 'unknown_time') out.push(c.favorable
         ? 'No birth time, so your chart has three pillars. We tried all twelve possible hours, and they agree on your favorable elements.'
         : `No birth time, so your chart has three pillars. Your favorable elements depend on the hour. ${ADD_TIME}`);
       if (n.code === 'dst_removed' && !about) out.push(`Summer time was in effect, so we used ${esc(n.standardTime.slice(11, 16))} standard time. Every Bazi chart is worked out this way.`);
+      if (about && (n.code === 'nonexistent_time' || n.code === 'ambiguous_time')) continue; // the middle of a block isn't a time they gave
       if (n.code === 'nonexistent_time') out.push('That clock time didn’t exist on your birth date, because the clocks jumped forward that night. Please double-check your time.');
       if (n.code === 'ambiguous_time') out.push('That clock time happened twice on your birth date, because the clocks went back. We used the first one.');
       if (n.code === 'near_solar_term') {
@@ -363,7 +390,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
         const what = n.affects === 'year_month' ? 'your year and month pillars' : 'your month pillar';
         out.push(`You were born ${h < 1 ? 'less than an hour' : `about ${Math.round(h)} hour${Math.round(h) === 1 ? '' : 's'}`} ${when} <span class="zh">${esc(n.term)}</span> (${esc(SOLAR_TERM[n.term] ?? '')}), when a new Bazi month begins. If your birth time is off by that much, ${what} would change.`);
       }
-      if (n.code === 'late_zi') out.push('You were born between 11 PM and midnight. In Bazi that counts as the next day, which is the most common rule. Some schools keep the same day; see the details.');
+      if (n.code === 'late_zi') out.push((c.notices.some((x: any) => x.code === 'dst_removed') ? 'By standard time, you' : 'You') + ' were born between 11 PM and midnight. In Bazi that counts as the next day, which is the most common rule. Some schools keep the same day; see the details.');
     }
     return out.map((t) => `<li>${t}</li>`).join('');
   }
