@@ -4,7 +4,7 @@ import Pillars from '../components/Pillars.astro';
 
 const {
   title = 'Odds & Elements · A little luck never hurts',
-  description = 'A gentle, plain-English home for Bazi, the Chinese birth chart. Opening soon. Join the Just in Case Club to hear first.',
+  description = 'A gentle, plain-English home for Bazi, the Chinese birth chart. Opening soon. Join the Club to hear first.',
   noindex = false,
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -42,7 +42,6 @@ const og = new URL('/og.png', Astro.site);
   <slot />
   <footer class="foot">
     <div class="wrap foot-in">
-      <p class="proverb"><span lang="zh-Hant" class="zh">寧可信其有</span> Better to believe it, just in case.</p>
       <p class="soft">Bazi is a tradition, not a science. We treat it that way: something to enjoy, reflect on, and use lightly.</p>
       <p class="soft small"><a href="mailto:hello@oddsandelements.com">hello@oddsandelements.com</a> · <a href="/privacy/">Privacy</a> · © 2026 Odds &amp; Elements</p>
     </div>
@@ -87,6 +86,4 @@ const og = new URL('/og.png', Astro.site);
 
   .foot { border-top: 1px solid var(--rule); padding: 40px 0 48px; }
   .foot-in p { max-width: 62ch; }
-  .proverb { font-family: var(--sans); font-size: 20px; }
-  .proverb .zh { margin-right: .5em; }
 </style>

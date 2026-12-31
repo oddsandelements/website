@@ -86,7 +86,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
               <label><input type="radio" name="sex" value="female" /> Female</label>
               <label><input type="radio" name="sex" value="male" /> Male</label>
             </div>
-            <p class="hint">Bazi uses this, with your birth year, to set the direction of your 10-year luck cycles.</p>
+            <p class="hint">Bazi uses this, with your birth year, to set the direction of your 10-Year Cycles.</p>
             <p class="err" id="err-sex"></p>
           </fieldset>
 
@@ -102,7 +102,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
       <div class="wrap">
         <div class="card save-in">
           <h2 id="save-title">Keep your chart close</h2>
-          <p id="save-copy">Your chart is saved in this browser. Join the Just in Case Club to hear when the full site opens, plus an occasional club note.</p>
+          <p id="save-copy">Your chart is saved in this browser. Join the Club to hear when the full site opens, plus an occasional club note.</p>
           <form name="chart-club" method="POST" action="/thanks/" data-netlify="true" netlify-honeypot="bot-field" id="club-form">
             <input type="hidden" name="form-name" value="chart-club" />
             <p class="hp" aria-hidden="true"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off" /></label></p>
@@ -112,7 +112,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
             <label for="club-email" class="lbl">Your email</label>
             <div class="row">
               <input id="club-email" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.com" />
-              <button type="submit">Join, just in case</button>
+              <button type="submit">Join the Club</button>
             </div>
             <p class="fine">We keep your email and your Day Master and favorable elements, never your birth details. <a href="/privacy/">How we handle it</a>.</p>
             <p class="status" id="club-status" role="status" aria-live="polite"></p>
@@ -126,9 +126,10 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
 
 <script>
   import {
-    ELEMENT_NAME, DAY_MASTER, DAY_MASTER_SOURCE, BRING_IN, BRING_IN_NOTE, STRENGTH, TESTS, TESTS_INTRO, TESTS_RESULT,
-    PILLARS_KEY, PILLARS_KEY_EARLY, BARS_NOTE, TEN_GODS_NOTE, YEAR_NOTE, YEAR_MEANING, YEAR_NOT_YET, TAG_WORD, ANIMAL, SOLAR_TERM, type Element,
+    ELEMENT_NAME, BRING_IN, BRING_IN_NOTE, STRENGTH, PILLARS_KEY, BARS_NOTE, DETAILS_NOTE, CYCLE_LABEL, CYCLE_NOTE, ARCHETYPE, YANG_BRANCHES,
+    YEAR_NOTE, YEAR_MEANING, YEAR_NOT_YET, TAG_WORD, ANIMAL, SOLAR_TERM, type Element,
   } from '../../data/chart-content';
+  import { PATTERN, DAY_PILLAR } from '../../data/readings';
   import { EXTRA_CITIES, OTHER_NAMES, SHORT_PLACES, type City } from '../../data/city-extras';
 
   const KEY = 'oe-chart-v1';
@@ -301,7 +302,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
     const tz = !tzBox.hidden && tzSel.value ? tzSel.value : chosen?.tz;
     set('err-place', tz ? '' : (place.value.trim() ? 'Pick your city from the list, or choose a time zone.' : 'Add your birthplace, or choose a time zone.'));
     const sex = (form.querySelector('input[name=sex]:checked') as HTMLInputElement | null)?.value;
-    set('err-sex', sex ? '' : 'Choose one. It sets the direction of your luck cycles.');
+    set('err-sex', sex ? '' : 'Choose one. It sets the direction of your 10-Year Cycles.');
     if (!ok) return null;
     const req: Req = { date, timezone: tz!, sex: sex! };
     let about = '';
@@ -370,6 +371,10 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   const ADD_TIME = '<button type="button" class="link" data-add-time>Add my birth time</button>';
   const aboutText = (v: string) => { const t = [...rough.options].find((o) => o.value === v)?.text ?? ''; return t[0] === 'M' ? 'm' + t.slice(1) : t; };
 
+  const branchName = (b: any) => `${YANG_BRANCHES.includes(b.char) ? 'Yang' : 'Yin'} ${El(b.element)}`;
+  const arch = (t: any) => ARCHETYPE[t.code] ?? { name: t.name, zh: t.zh };
+  const zh = (x: any) => `<span class="zh" style="color:${ink(x.element)}">${esc(x.char)}</span>`;
+
   function pillarCard(p: any) {
     if (!p) return `<div class="pl empty"><span class="pos">Hour</span><span>Unknown</span></div>`;
     const s = p.stem, b = p.branch;
@@ -380,7 +385,9 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
       <span class="nm">${esc(s.name)}</span>
       <span class="part">Branch</span>
       <span class="ch zh" style="color:${ink(b.element)}">${esc(b.char)}</span>
-      <span class="nm">${esc(ANIMAL[b.animal] ?? cap(b.animal))} · ${esc(El(b.element))}</span>
+      <span class="nm">${esc(branchName(b))}</span>
+      <span class="part">Hidden stems</span>
+      <span class="hid">${b.hiddenStems.map(zh).join('')}</span>
       ${p.position === 'day' ? '<span class="tag">You</span>' : ''}</div>`;
   }
 
@@ -388,23 +395,19 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   const niceTime = (t: string) => { const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 
   function render(c: any, req: Req, placeLabel: string, about: string) {
-    const dm = c.dayMaster, dmEl = El(dm.element), words = DAY_MASTER[dm.char];
+    const dm = c.dayMaster, dmEl = El(dm.element);
+    const day = c.pillars[2], dayChars = day.stem.char + day.branch.char, seat = arch(day.branch.hiddenStems[0].tenGod);
+    const pattern = c.pattern ? PATTERN[c.pattern.code] : null;
+    const avoid: string[] = c.favorable?.unfavorable ?? [];
     const fav: string[] = c.favorable?.elements ?? [];
     const st = c.strength;
     const sKey = st.verdict === 'strong' ? 'strong' : st.verdict === 'weak' ? 'weak' : 'unknown';
     const S = STRENGTH[sKey];
-    const w = c.elements.weighted, cnt = c.elements.count;
-    const CYCLE = ['Wood', 'Fire', 'Earth', 'Metal', 'Water'], at = CYCLE.indexOf(dmEl);
-    const roles = { dm: dmEl, creates: CYCLE[(at + 4) % 5], output: CYCLE[(at + 1) % 5], wealth: CYCLE[(at + 2) % 5], officer: CYCLE[(at + 3) % 5] };
+    const w = c.elements.weighted, total = (Object.values(w) as number[]).reduce((a, b) => a + b, 0);
     const max = Math.max(...Object.values(w) as number[], 0.1);
     const elems: Element[] = ['wood', 'fire', 'earth', 'metal', 'water'];
 
-    const kinds = ['season', 'roots', 'support'] as const;
-    const yeses = st.tests ? kinds.filter((k) => st.tests[k]).length : 0;
-    const tests = st.tests ? `<p class="tests-q">${esc(TESTS_INTRO)}</p><ul class="tests">${kinds.map((k) =>
-      `<li><span>${esc(fill(TESTS[k], { dm: dmEl }))}</span> <b class="${st.tests[k] ? 'yes' : 'no'}">${st.tests[k] ? 'Yes' : 'No'}</b></li>`).join('')}</ul>
-      <p class="soft small">${esc(fill(TESTS_RESULT, { n: `${yeses} yes` }))}</p>` : '';
-
+    const chips = (xs: string[]) => `<span>${xs.map((e) => `<span class="chip" style="background:var(--${esc(e)})">${esc(El(e))}</span>`).join(' ')}</span>`;
     const bring = fav.map((e) => {
       const b = BRING_IN[e as Element];
       return `<article class="bring" style="--el:var(--${esc(e)})">
@@ -426,25 +429,38 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
     }
 
     const yearLate = yr && new Date().getFullYear() > yr.year ? fill(YEAR_NOT_YET, { year: String(yr.year) }) : '';
-    const hiddenOnly = elems.filter((e) => cnt[e] === 0 && w[e] > 0).map(El), none = elems.filter((e) => !w[e]).map(El);
-    const barsMore = [
-      none.length ? `You have no ${none.length > 1 ? none.slice(0, -1).join(', ') + ' or ' + none[none.length - 1] : none[0]}.` : '',
-      hiddenOnly.length ? `${list(hiddenOnly)} ${hiddenOnly.length > 1 ? 'don’t' : 'doesn’t'} show in the pillars above, because ${hiddenOnly.length > 1 ? 'they are' : 'it is'} hidden inside a branch.` : '',
-    ].filter(Boolean).join(' ');
-
     const conv = c.conventions;
     const alts: string[] = [];
     if (c.alternatives.lateZiSameDay) alts.push(`Same-day rule for 11 PM to midnight: day pillar <span class="zh">${esc(c.alternatives.lateZiSameDay.dayPillar)}</span>, Day Master ${esc(c.alternatives.lateZiSameDay.dayMaster.name)}.`);
     if (c.alternatives.trueSolarTime) alts.push(`With true solar time (${esc(c.alternatives.trueSolarTime.time)}), some schools would use hour pillar <span class="zh">${esc(c.alternatives.trueSolarTime.hourPillar)}</span>.`);
     if (c.alternatives.secondOccurrence) alts.push('If you were born in the second of the two repeated hours, the chart changes slightly.');
 
-    const detailRows = c.pillars.map((p: any) => !p ? '' : `<tr><td>${POS[p.position]}</td>
-      <td><span class="zh">${esc(p.stem.char)}</span> ${esc(p.stem.name)}<br><span class="soft">${esc(p.stem.tenGod.name)}</span></td>
-      <td><span class="zh">${esc(p.branch.char)}</span> ${esc(ANIMAL[p.branch.animal] ?? p.branch.animal)}<br><span class="soft">${p.branch.hiddenStems.map((h: any) => `<span class="zh">${esc(h.char)}</span> ${esc(h.tenGod.name)}`).join(', ')}</span></td></tr>`).join('');
+    // Chart format: one column per pillar, as in a traditional chart.
+    const cols = c.pillars.map((p: any, i: number) => p ?? { position: ['year', 'month', 'day', 'hour'][i], empty: true });
+    const [by, bm, bd] = req.date.split('-').map(Number);
+    const branchNo = '子丑寅卯辰巳午未申酉戌亥'.indexOf(c.pillars[0].branch.char);
+    const baziYear = ((by - 4) % 12 + 12) % 12 === branchNo ? by : by - 1;
+    const under: Record<string, string> = {
+      year: String(baziYear), month: SOLAR_TERM[c.monthTerm] ?? '', day: `${MONTHS[bm - 1].slice(0, 3)} ${bd}`,
+      hour: about ? aboutText(about) : req.time ? niceTime(req.time) : '',
+    };
+    const named = (t: any) => { const a = arch(t); return `<span class="an">${esc(a.name)}</span> <span class="zh">${esc(a.zh)}</span>`; };
+    const row = (label: string, cell: (p: any) => string) => `<tr><th scope="row">${label}</th>${cols.map((p: any) =>
+      `<td class="${p.position === 'day' ? 'me' : ''}">${p.empty ? '<span class="soft">Unknown</span>' : cell(p)}</td>`).join('')}</tr>`;
+    const grid = `<table class="grid"><thead><tr><td></td>${cols.map((p: any) =>
+      `<th scope="col" class="${p.position === 'day' ? 'me' : ''}">${POS[p.position]}<small>${esc(under[p.position])}</small></th>`).join('')}</tr></thead><tbody>
+      ${row('Archetype', (p) => named(p.stem.tenGod))}
+      ${row('Stem', (p) => `<span class="big">${zh(p.stem)}</span>${esc(p.stem.name)}`)}
+      ${row('Branch', (p) => `<span class="big">${zh(p.branch)}</span>${esc(branchName(p.branch))}`)}
+      ${row('Hidden stems', (p) => p.branch.hiddenStems.map((h: any) => `<span class="hs">${zh(h)} ${named(h.tenGod)}</span>`).join(''))}
+    </tbody></table>`;
 
+    const cycleKind = (l: any) => !l.tags.stem ? '' : l.tags.stem === l.tags.branch ? l.tags.stem : 'mixed';
+    const cycleLabel = (l: any) => CYCLE_LABEL[cycleKind(l) as keyof typeof CYCLE_LABEL] ?? '';
+    const cycleEls = (l: any) => [...new Set([El(l.stem.element), El(l.branch.element)])];
     const luck = c.luck.pillars.map((l: any) => `<li class="${l.current ? 'now' : ''}"><b>Age ${l.startAge.years}</b>
-      <span class="zh" style="color:${ink(l.stem.element)}">${esc(l.stem.char)}</span><span class="zh" style="color:${ink(l.branch.element)}">${esc(l.branch.char)}</span>
-      <span class="soft">${esc(El(l.stem.element))} ${esc(ANIMAL[l.branch.animal] ?? l.branch.animal)}</span>${l.current ? '<em>now</em>' : ''}</li>`).join('');
+      ${zh(l.stem)}${zh(l.branch)}
+      <span class="soft">${esc(list(cycleEls(l)))}</span>${cycleLabel(l) ? `<span class="fit ${cycleKind(l)}">${cycleLabel(l)}</span>` : ''}${l.current ? '<em>Now</em>' : ''}</li>`).join('');
 
     const ns = notices(c, about);
     const when = about ? `about ${aboutText(about)}` : req.time ? niceTime(req.time) : 'time unknown';
@@ -452,41 +468,39 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
     result.innerHTML = `<div class="wrap">
       <header class="dm" style="--el:${ink(dm.element)}">
         <p class="eyebrow-s">${esc(placeLabel)} · ${esc(niceDate(req.date))} · ${esc(when)} · <button type="button" class="link" data-edit>Change</button></p>
-        <h2 id="dm-title" tabindex="-1">You are ${esc(dm.name)} <span class="zh">${esc(dm.char)}</span></h2>
-        <p class="dm-line">${esc(words?.line ?? '')}</p>
-        <p class="soft">Your Day Master is the top character of your Day pillar: the “you” in your chart. Its image is ${esc(words?.image ?? '')}.</p>
-        <p class="soft small">${esc(DAY_MASTER_SOURCE)}</p>
+        <h2 id="dm-title" tabindex="-1">You are ${esc(dm.name)} on ${esc(branchName(day.branch))} <span class="zh">${esc(dayChars)}</span></h2>
+        ${pattern ? `<p class="dm-line"><b>${esc(pattern.name)} pattern <span class="zh">${esc(pattern.zh)}</span>.</b> ${esc(pattern.line)}</p>` : c.pattern === null ? `<p class="soft">Your chart pattern depends on your birth hour.</p>` : ''}
+        <p class="dm-line"><b>Your Day Pillar is <span class="zh">${esc(dayChars)}</span>, ${esc(dmEl)} sitting on ${esc(seat.name)}.</b> ${esc(DAY_PILLAR[dayChars] ?? '')}</p>
         ${ns ? `<ul class="notes">${ns}</ul>` : ''}
       </header>
-      <p class="soft key">${esc(PILLARS_KEY)}${req.date.slice(5, 7) <= '02' ? ' ' + esc(PILLARS_KEY_EARLY) : ''}</p>
+      <p class="soft key">${esc(PILLARS_KEY)}</p>
       <div class="pillars">${c.pillars.map(pillarCard).join('')}</div>
       <div class="two">
         <section class="card">
           <h3>Your five elements</h3>
-          <div class="bars">${elems.map((e) => `<div class="bar"><span>${esc(El(e))}</span>${w[e] ? `<i style="width:${Math.max(4, (w[e] / max) * 100).toFixed(0)}%;background:var(--${e})"></i>` : '<span class="soft">none</span>'}</div>`).join('')}</div>
-          <p class="soft small">${esc(BARS_NOTE)} ${esc(barsMore)}</p>
+          <div class="bars">${elems.map((e) => `<div class="bar"><span>${esc(El(e))}</span><i style="width:${w[e] ? Math.max(4, (w[e] / max) * 100).toFixed(0) : 0}%;background:var(--${e})"></i><span class="soft">${Math.round((w[e] / total) * 100)}%</span></div>`).join('')}</div>
+          <p class="soft small">${esc(BARS_NOTE)}</p>
         </section>
         <section class="card">
           <h3>${esc(S.title)}</h3>
-          <p>${esc(fill(S.body, roles))}</p>
+          ${S.body ? `<p>${esc(S.body)}</p>` : ''}
           ${sKey === 'unknown' ? '<p><button type="button" data-add-time>Add my birth time</button></p>' : ''}
-          ${tests}
-          ${fav.length ? `<p class="favs">Your favorable elements, most helpful first: ${fav.map((e) => `<span class="chip" style="background:var(--${esc(e)})">${esc(El(e))}</span>`).join(' ')}</p>` : ''}
+          ${fav.length ? `<p class="favs"><b>Favorable elements</b>${chips(fav)}</p><p class="favs"><b>Elements to avoid</b>${chips(avoid)}</p>` : ''}
         </section>
       </div>
-      ${bring ? `<h2 class="sec">Small ways to bring in your elements</h2><div class="brings">${bring}</div><p class="soft small">${esc(BRING_IN_NOTE)}</p>` : ''}
+      ${bring ? `<h2 class="sec">Small ways to bring in your elements</h2><div class="brings">${bring}</div><p class="soft small after">${esc(BRING_IN_NOTE)}</p>` : ''}
       ${note ? `<section class="card year"><h3>This Bazi year</h3><p>${esc(note).replace(/\(([\u4e00-\u9fff]+)\)/, '(<span class="zh">$1</span>)')}</p>
         <p class="soft small">${c.favorable ? esc(YEAR_MEANING) + ' ' : ''}${esc(yearLate)}</p></section>` : ''}
       <section class="card year">
-        <h3>Your 10-year luck cycles</h3>
-        <p>Each cycle brings its own pair of elements for about ten years. ${now ? `You’re in your ${esc(El(now.stem.element))} ${esc(ANIMAL[now.branch.animal] ?? now.branch.animal)} cycle, which started at age ${now.startAge.years}.` : ''}</p>
-        <ol class="luck" tabindex="0" aria-label="Luck cycles by starting age">${luck}</ol>
-        <p class="soft small">Your birth year and gender set the direction. Yours moves ${esc(c.luck.direction)}, and the first cycle starts at age ${c.luck.start.age.years}${c.luck.start.age.months ? ` and ${c.luck.start.age.months} month${c.luck.start.age.months === 1 ? '' : 's'}` : ''}.${req.time && !about ? '' : ' Without an exact birth time, the ages are approximate.'}</p>
+        <h3>Your 10-Year Cycles <span class="zh">大運</span></h3>
+        <p>${now ? `You’re in your <span class="zh">${esc(now.stem.char + now.branch.char)}</span> cycle (${esc(list(cycleEls(now)))}), which started at age ${now.startAge.years}. ${cycleLabel(now) ? `It’s ${cycleLabel(now).toLowerCase()} for you.` : ''}` : 'Each cycle brings its own elements for about ten years.'}</p>
+        <ol class="luck" tabindex="0" aria-label="10-Year Cycles by starting age">${luck}</ol>
+        <p class="soft small">${c.favorable ? esc(CYCLE_NOTE) : 'Add your birth time to see which cycles are favorable.'} Your birth year and gender set the direction. Yours moves ${esc(c.luck.direction)}, and the first cycle starts at age ${c.luck.start.age.years}${c.luck.start.age.months ? ` and ${c.luck.start.age.months} month${c.luck.start.age.months === 1 ? '' : 's'}` : ''}.${req.time && !about ? '' : ' Without an exact birth time, the ages are approximate.'}</p>
       </section>
       <details class="card more">
-        <summary>See the details: Ten Gods and hidden stems</summary>
-        <p class="soft small">${esc(TEN_GODS_NOTE)}</p>
-        <div class="scroll"><table><thead><tr><th>Pillar</th><th>Stem and Ten God</th><th>Branch and hidden stems</th></tr></thead><tbody>${detailRows}</tbody></table></div>
+        <summary>See the details: archetypes and hidden stems</summary>
+        <div class="scroll">${grid}</div>
+        <p class="soft small">${esc(DETAILS_NOTE)}</p>
         <h3>How we worked it out</h3>
         <p class="soft small">Time zone ${esc(conv.timezone)}${conv.pillarTime && !about ? `, ${esc(conv.utcOffset)} at birth. The pillars use ${esc(conv.pillarTime.slice(11, 16))} local standard time` : ''}. The year starts at <span class="zh">立春</span> (Start of Spring), months follow the solar terms, and 11 PM to midnight counts as the next day. We don’t adjust for true solar time, which matches most calculators.</p>
         ${alts.length ? `<h3>Other schools</h3><ul class="soft small">${alts.map((a) => `<li>${a}</li>`).join('')}</ul>` : ''}
@@ -497,7 +511,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
     ($('f-dm') as HTMLInputElement).value = `${dm.name} ${dm.char}`;
     ($('f-strength') as HTMLInputElement).value = st.verdict ?? 'depends on hour';
     ($('f-fav') as HTMLInputElement).value = fav.map(El).join(', ');
-    $('save-copy').textContent = `Your chart is saved in this browser. If you’d like to hear from us, join the Just in Case Club. The first email will tell you when the full site opens. After that, expect an occasional club note: seasonal tips and new guides for ${dm.name} charts${fav.length ? `, and first word when our charms for ${list(fav.map(El))} are ready` : ''}. Nothing pushy.`;
+    $('save-copy').textContent = `Your chart is saved in this browser. Join the Club and we’ll email you when the full site opens. After that, expect an occasional note with seasonal tips and new guides for ${dm.name} charts.`;
     const lane = result.querySelector('.luck') as HTMLElement | null, cur = lane?.querySelector('.now') as HTMLElement | null;
     if (lane && cur) lane.scrollLeft = cur.offsetLeft - lane.offsetLeft - 60;
     save.hidden = false;
@@ -514,7 +528,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
       const res = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
       if (!res.ok) throw new Error(String(res.status));
       club.classList.add('done');
-      st.textContent = 'You’re in. Welcome to the Just in Case Club.';
+      st.textContent = 'You’re in. Welcome to the Club.';
     } catch {
       btn.disabled = false;
       st.textContent = 'That didn’t go through. Please try again, or write to hello@oddsandelements.com.';
@@ -597,7 +611,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   .result :global(.eyebrow-s) { font-size: 14px; color: var(--soft); margin-bottom: 8px; }
   .result :global(h2) { font-size: clamp(34px, 5vw, 56px); outline: none; }
   .result :global(h2 .zh) { color: var(--el); }
-  .result :global(.dm-line) { font-family: var(--sans); font-size: clamp(21px, 2.4vw, 27px); line-height: 1.3; max-width: 36ch; }
+  .result :global(.dm-line) { font-family: var(--sans); font-size: clamp(18px, 1.7vw, 21px); line-height: 1.4; max-width: 62ch; }
   .result :global(.notes) { margin: 12px 0 0; padding: 12px 16px 12px 32px; background: var(--card); border: 1px solid var(--rule); border-radius: 16px; font-size: 15px; max-width: 70ch; }
   .result :global(.notes li + li) { margin-top: 6px; }
   .result :global(.pillars) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
@@ -611,21 +625,21 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   .result :global(.two) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
   .result :global(h3) { font-size: 24px; }
   .result :global(.bars) { display: grid; gap: 8px; margin-bottom: 10px; }
-  .result :global(.bar) { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); gap: 10px; align-items: center; font-size: 15px; }
+  .result :global(.bar) { display: grid; grid-template-columns: 4.2em minmax(0, 1fr) 2.8em; gap: 10px; align-items: center; font-size: 15px; }
   .result :global(.bar i) { display: block; height: 14px; border-radius: 7px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); }
-  .result :global(.tests) { list-style: none; padding: 0; margin: 0 0 6px; }
-  .result :global(.tests li) { padding: 6px 0; border-top: 1px solid var(--rule); }
-  .result :global(.tests li) { display: flex; justify-content: space-between; gap: 14px; }
-  .result :global(.tests b.no) { font-weight: 400; color: var(--soft); }
-  .result :global(.tests-q) { margin-bottom: 8px; }
   .result :global(button[data-add-time]:not(.link)) { font: 500 16px/1 var(--sans); color: var(--bg); background: var(--ink); border: 0; border-radius: 999px; padding: 15px 24px; min-height: 48px; cursor: pointer; }
   .result :global(.more summary + p) { margin-top: 10px; }
   .result :global(.key) { max-width: 72ch; }
   .result :global(.part) { font-size: 12px; line-height: 1.2; color: var(--soft); margin-top: 6px; }
-  .result :global(.favs) { margin: 14px 0 0; }
+  .result :global(.favs) { margin: 14px 0 0; display: grid; gap: 6px; }
+  .result :global(.hid) { display: flex; gap: 6px; font-size: 20px; line-height: 1.3; font-weight: 500; }
+  .result :global(.fit) { font-weight: 600; font-size: 12px; border-radius: 99px; padding: 2px 8px; margin-top: 4px; border: 1px solid var(--rule); }
+  .result :global(.fit.favorable) { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .result :global(.fit.unfavorable) { color: var(--soft); border-style: dashed; border-color: var(--soft); }
   .result :global(.chip) { display: inline-block; color: var(--bg); border-radius: 99px; padding: 3px 12px; font-size: 15px; font-weight: 600; margin: 2px 2px; }
   .result :global(.chip[style*=metal]) { color: #2A2140; }
   .result :global(.sec) { font-size: clamp(26px, 3.2vw, 36px); margin-top: 40px; }
+  .result :global(.after) { margin-top: 12px; }
   .result :global(.brings) { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
   .result :global(.bring) { background: var(--card); border: 1px solid var(--rule); border-top: 6px solid var(--el); border-radius: 20px; padding: 18px 20px 6px; }
   .result :global(.bring h3) { font-size: 22px; display: flex; align-items: center; gap: 8px; }
@@ -641,8 +655,21 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   .result :global(.scroll) { overflow-x: auto; }
   .result :global(table) { border-collapse: collapse; width: 100%; font-size: 15px; margin-top: 10px; }
   .result :global(th), .result :global(td) { text-align: left; border-bottom: 1px solid var(--rule); padding: 8px 10px; vertical-align: top; }
+  .result :global(.grid) { table-layout: fixed; text-align: center; font-size: 14px; line-height: 1.35; margin-bottom: 12px; }
+  .result :global(.grid th), .result :global(.grid td) { text-align: center; border: 0; padding: 8px 4px; }
+  .result :global(.grid thead th) { border-bottom: 1px solid var(--rule); font-weight: 600; }
+  .result :global(.grid .zh) { white-space: nowrap; }
+  .result :global(.grid small) { display: block; font-size: 12px; font-weight: 400; color: var(--soft); min-height: 1.35em; }
+  .result :global(.grid thead td), .result :global(.grid th[scope=row]) { width: 15%; }
+  .result :global(.grid th[scope=row]) { text-align: left; font-weight: 400; font-size: 13px; color: var(--soft); padding-left: 0; }
+  .result :global(.grid .me) { background: var(--bg); border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); }
+  .result :global(.grid thead .me) { border-top: 2px solid var(--ink); }
+  .result :global(.grid tr:last-child td.me) { border-bottom: 2px solid var(--ink); }
+  .result :global(.grid .big) { display: block; font-size: 36px; line-height: 1.2; font-weight: 600; }
+  .result :global(.grid .hs) { display: block; }
+  .result :global(.grid .hs + .hs) { margin-top: 6px; }
   .result :global(.luck) { list-style: none; padding: 0; margin: 0; display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
-  .result :global(.luck li) { flex: 0 0 104px; display: flex; flex-direction: column; align-items: center; gap: 2px; background: var(--bg); border: 1px solid var(--rule); border-radius: 14px; padding: 10px 6px; font-size: 13px; text-align: center; }
+  .result :global(.luck li) { flex: 0 0 116px; display: flex; flex-direction: column; align-items: center; gap: 2px; background: var(--bg); border: 1px solid var(--rule); border-radius: 14px; padding: 10px 6px; font-size: 13px; text-align: center; }
   .result :global(.luck li.now) { border: 2px solid var(--ink); }
   .result :global(.luck .zh) { font-size: 26px; line-height: 1.1; }
   .result :global(.luck em) { font-style: normal; font-weight: 600; }
@@ -666,7 +693,14 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
     .result :global(.pillars) { gap: 6px; }
     .result :global(.pl) { padding: 12px 2px 12px; border-radius: 16px; }
     .result :global(.nm) { font-size: 12px; }
-    .result :global(.bar) { grid-template-columns: 4em minmax(0, 1fr); font-size: 14px; }
+    .result :global(.hid) { font-size: 17px; gap: 4px; }
+    .result :global(.grid) { font-size: 11.5px; line-height: 1.3; }
+    .result :global(.grid th), .result :global(.grid td) { padding: 8px 2px; }
+    .result :global(.grid th[scope=row]) { font-size: 11px; }
+    .result :global(.grid .big) { font-size: 30px; }
+    .result :global(.grid .an) { display: block; }
+    .result :global(.grid .hs + .hs) { margin-top: 10px; }
+    .result :global(.bar) { grid-template-columns: 4em minmax(0, 1fr) 2.8em; font-size: 14px; }
     .row button { width: 100%; }
   }
 </style>
