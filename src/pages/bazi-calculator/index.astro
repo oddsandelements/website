@@ -12,16 +12,16 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
 ---
 <Base
   title="Free Bazi calculator · Odds & Elements"
-  description="Get your free Bazi chart in plain English: what it says about you, which elements help you, which to avoid, and which decade you’re in."
+  description="Get your free Bazi chart in plain English: what comes naturally to you, what takes more effort, and which elements support you."
   noindex={true}
 >
   <main>
     <section class="intro">
       <div class="wrap intro-in">
         <div class="copy">
-          <h1>Get your Bazi chart</h1>
-          <p class="lede">Tell us when and where you were born. You’ll see what your chart says about you, which elements help you, which to avoid, and which decade you’re in.</p>
-          <p class="soft small">Free. We use your details once to work out the chart, and our servers don’t store them.</p>
+          <h1>See your Bazi chart</h1>
+          <p class="lede">Tell us when and where you were born. You’ll see what comes naturally to you, what takes more effort, which elements support you, and where you are in your 10-Year Cycles.</p>
+          <p class="soft small">Free. We use your details once to work out your chart, and our servers don’t store them.</p>
           <p class="saved" id="saved" hidden></p>
         </div>
 
@@ -58,7 +58,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
                 <option value="">I have no idea</option>
                 {rough.map(([v, t]) => <option value={v}>{t}</option>)}
               </select>
-              <p class="hint" id="hint-rough">A rough time is enough for a full chart. With no time at all, you&rsquo;ll get three pillars, and usually not your favorable elements.</p>
+              <p class="hint" id="hint-rough">A rough time is enough for a full chart. Without one, you&rsquo;ll see three of your four pillars, but usually not your favorable elements.</p>
             </div>
             <p class="hint" id="hint-time">Use the time on your birth certificate. If summer time/daylight saving time was in effect, we adjust for it automatically.</p>
             <p class="err" id="err-time"></p>
@@ -333,7 +333,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
     e.preventDefault();
     const r = readForm();
     if (!r) {
-      status.textContent = 'Some details are missing or need another look. See the notes above.';
+      status.textContent = 'Some details still need a look. See the notes above.';
       const bad = form.querySelector('.err:not(:empty)');
       (bad?.id === 'err-date' && month.value && year.value ? day : bad?.parentElement?.querySelector('select, input') as HTMLElement | null)?.focus();
       return;
