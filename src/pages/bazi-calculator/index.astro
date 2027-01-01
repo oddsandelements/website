@@ -156,6 +156,16 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   const loadReadings = () => readingsLoad ??= fetch('/data/short-readings.json')
     .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
     .then((d) => d.readings ?? {});
+  // 用神 is the first favorable element (the chart API lists the remedy first); the rest are 喜神.
+  const GROUP_LABEL: Record<string, string> = { companion: 'Peer 比劫', output: 'Creative 食傷', wealth: 'Wealth 財', power: 'Authority 官殺', resource: 'Resource 印' };
+  const ELEMENT_ZH: Record<string, string> = { wood: '木', fire: '火', earth: '土', metal: '金', water: '水' };
+  function xiyongLine(c: any) {
+    const f = c.favorable;
+    if (!f || !f.elements?.length) return '';
+    const part = (i: number) => `${esc(El(f.elements[i]))} ${ELEMENT_ZH[f.elements[i]] ?? ''}${f.groups?.[i] ? ` <span class="soft">(${esc(GROUP_LABEL[f.groups[i]] ?? f.groups[i])})</span>` : ''}`;
+    const rest = f.elements.slice(1).map((_: string, i: number) => part(i + 1)).join(', ');
+    return `<p class="xiyong"><b>用神</b> <span class="soft">yòng shén</span> ${part(0)}${rest ? ` · <b>喜神</b> <span class="soft">xǐ shén</span> ${rest}` : ''}</p>`;
+  }
   async function showReading(c: any) {
     const box = document.getElementById('short-reading');
     if (!box || !READING_ON) return;
@@ -165,7 +175,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
     const paras = String(r.summary).split(/\n\n+/).map((t) => `<p>${esc(t)}</p>`).join('');
     const picks = (r.picks ?? []).map((p: any) => `<li style="--el:var(--${esc(p.element)})">${elDot(p.element)}
       <b>${esc(cap(p.item))}</b> <span class="soft">${esc(p.kind === 'place' ? 'Place' : 'Try')}</span><br>${esc(p.why)}</li>`).join('');
-    box.innerHTML = `<h3>Your reading</h3>${paras}${picks ? `<h4>Picked for you</h4><ul class="picks">${picks}</ul>` : ''}
+    box.innerHTML = `<h3>Your reading</h3>${xiyongLine(c)}${paras}${picks ? `<h4>Picked for you</h4><ul class="picks">${picks}</ul>` : ''}
       ${r.source === 'template' ? '<p class="soft small">Preview: this is the short written version. The full reading is on its way.</p>' : ''}`;
     box.hidden = false;
   }
@@ -723,6 +733,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   .result :global(.reading) { margin-top: 18px; }
   .result :global(.reading p) { max-width: 62ch; }
   .result :global(.reading h4) { margin-top: 14px; font-size: 18px; }
+  .result :global(.reading .xiyong) { margin: 4px 0 12px; }
   .result :global(.picks) { list-style: none; padding: 0; display: grid; gap: 10px; }
   .result :global(.picks li) { border-left: 4px solid var(--el); padding-left: 12px; }
   .result :global(.brings) { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
