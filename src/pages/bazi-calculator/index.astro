@@ -133,6 +133,42 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   import { EXTRA_CITIES, OTHER_NAMES, SHORT_PLACES, type City } from '../../data/city-extras';
 
   const KEY = 'oe-chart-v1';
+
+  // ------------------------------------------------------------ short reading (preview only)
+  // Written ahead of time for every combination of Day Master, strong or light, favorable and unfavorable
+  // elements and pattern (chart-api repository, readings/). Hidden unless the page was opened with ?reading=1.
+  const READING_ON = (() => {
+    const q = new URLSearchParams(location.search).get('reading');
+    if (q === '1') sessionStorage.setItem('oe-reading', '1');
+    if (q === '0') sessionStorage.removeItem('oe-reading');
+    return sessionStorage.getItem('oe-reading') === '1';
+  })();
+  const EL_ORDER = ['wood', 'fire', 'earth', 'metal', 'water'];
+  // Must match readings/keys.py key_of() in the chart-api repository.
+  const readingKey = (c: any) => [
+    c.dayMaster.char,
+    c.strength.verdict ?? 'hour',
+    EL_ORDER.filter((e) => c.favorable?.elements.includes(e)).join(',') || '-',
+    EL_ORDER.filter((e) => c.favorable?.unfavorable.includes(e)).join(',') || '-',
+    c.pattern?.code ?? '-',
+  ].join('|');
+  let readingsLoad: Promise<Record<string, any>> | null = null;
+  const loadReadings = () => readingsLoad ??= fetch('/data/short-readings.json')
+    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+    .then((d) => d.readings ?? {});
+  async function showReading(c: any) {
+    const box = document.getElementById('short-reading');
+    if (!box || !READING_ON) return;
+    let r: any;
+    try { r = (await loadReadings())[readingKey(c)]; } catch { return; }
+    if (!r || !document.body.contains(box)) return;
+    const paras = String(r.summary).split(/\n\n+/).map((t) => `<p>${esc(t)}</p>`).join('');
+    const picks = (r.picks ?? []).map((p: any) => `<li style="--el:var(--${esc(p.element)})">${elDot(p.element)}
+      <b>${esc(cap(p.item))}</b> <span class="soft">${esc(p.kind === 'place' ? 'Place' : 'Try')}</span><br>${esc(p.why)}</li>`).join('');
+    box.innerHTML = `<h3>Your reading</h3>${paras}${picks ? `<h4>Picked for you</h4><ul class="picks">${picks}</ul>` : ''}
+      ${r.source === 'template' ? '<p class="soft small">Preview: this is the short written version. The full reading is on its way.</p>' : ''}`;
+    box.hidden = false;
+  }
   const $ = (id: string) => document.getElementById(id)!;
   const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
   const fill = (t: string, m: Record<string, string>) => t.replace(/\{(\w+)\}/g, (_, k) => m[k] ?? '');
@@ -530,6 +566,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
           ${fav.length ? `<p class="favs"><b>Favorable elements</b>${chips(fav)}</p><p class="favs"><b>Elements to avoid</b>${chips(avoid)}</p>` : ''}
         </section>
       </div>
+      <section class="card reading" id="short-reading" hidden aria-live="polite"></section>
       ${bring ? `<h2 class="sec">Small ways to bring in your elements</h2><div class="brings">${bring}</div><p class="soft small after">${esc(BRING_IN_NOTE)}</p>` : ''}
       ${note ? `<section class="card year"><h3>This Bazi year</h3><p>${esc(note).replace(/\(([\u4e00-\u9fff]+)\)/, '(<span class="zh">$1</span>)')}</p>
         <p class="soft small">${c.favorable ? esc(YEAR_MEANING) + ' ' : ''}${esc(yearLate)}</p></section>` : ''}
@@ -549,6 +586,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
       </details>
     </div>`;
     result.hidden = false;
+    showReading(c);
 
     ($('f-dm') as HTMLInputElement).value = `${dm.name} ${dm.char}`;
     ($('f-strength') as HTMLInputElement).value = st.verdict ?? 'depends on hour';
@@ -682,6 +720,11 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   .result :global(.chip[style*=metal]) { color: #2A2140; }
   .result :global(.sec) { font-size: clamp(26px, 3.2vw, 36px); margin-top: 40px; }
   .result :global(.after) { margin-top: 12px; }
+  .result :global(.reading) { margin-top: 18px; }
+  .result :global(.reading p) { max-width: 62ch; }
+  .result :global(.reading h4) { margin-top: 14px; font-size: 18px; }
+  .result :global(.picks) { list-style: none; padding: 0; display: grid; gap: 10px; }
+  .result :global(.picks li) { border-left: 4px solid var(--el); padding-left: 12px; }
   .result :global(.brings) { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
   .result :global(.bring) { background: var(--card); border: 1px solid var(--rule); border-top: 6px solid var(--el); border-radius: 20px; padding: 18px 20px 6px; }
   .result :global(.bring h3) { font-size: 22px; display: flex; align-items: center; gap: 8px; }
