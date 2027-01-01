@@ -156,15 +156,14 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   const loadReadings = () => readingsLoad ??= fetch('/data/short-readings.json')
     .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
     .then((d) => d.readings ?? {});
-  // 用神 is the first favorable element (the chart API lists the remedy first); the rest are 喜神.
-  const GROUP_LABEL: Record<string, string> = { companion: 'Peer 比劫', output: 'Creative 食傷', wealth: 'Wealth 財', power: 'Authority 官殺', resource: 'Resource 印' };
-  const ELEMENT_ZH: Record<string, string> = { wood: '木', fire: '火', earth: '土', metal: '金', water: '水' };
+  // Key element = 用神, the first favorable element (the chart API lists the remedy first); the rest are 喜神.
+  const GROUP_LABEL: Record<string, string> = { companion: 'Peer', output: 'Creative', wealth: 'Wealth', power: 'Authority', resource: 'Resource' };
   function xiyongLine(c: any) {
     const f = c.favorable;
     if (!f || !f.elements?.length) return '';
-    const part = (i: number) => `${esc(El(f.elements[i]))} ${ELEMENT_ZH[f.elements[i]] ?? ''}${f.groups?.[i] ? ` <span class="soft">(${esc(GROUP_LABEL[f.groups[i]] ?? f.groups[i])})</span>` : ''}`;
+    const part = (i: number) => `${esc(El(f.elements[i]))}${f.groups?.[i] ? ` <span class="soft">(${esc(GROUP_LABEL[f.groups[i]] ?? f.groups[i])})</span>` : ''}`;
     const rest = f.elements.slice(1).map((_: string, i: number) => part(i + 1)).join(', ');
-    return `<p class="xiyong"><b>用神</b> <span class="soft">yòng shén</span> ${part(0)}${rest ? ` · <b>喜神</b> <span class="soft">xǐ shén</span> ${rest}` : ''}</p>`;
+    return `<p class="xiyong"><b>Key element</b> ${part(0)}${rest ? ` · <b>Also helps</b> ${rest}` : ''}</p>`;
   }
   async function showReading(c: any) {
     const box = document.getElementById('short-reading');
