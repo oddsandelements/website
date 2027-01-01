@@ -60,7 +60,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
               </select>
               <p class="hint" id="hint-rough">A rough time is enough for a full chart. With no time, you&rsquo;ll see your Day Master and three pillars, but usually not your favorable elements.</p>
             </div>
-            <p class="hint" id="hint-time">The time on your birth certificate, as the local clock showed it. We handle summer time for you.</p>
+            <p class="hint" id="hint-time">The time on your birth certificate, as the local clock showed it. If summer time/daylight saving time was in effect, we adjust for it automatically.</p>
             <p class="err" id="err-time"></p>
           </div>
 
@@ -373,7 +373,8 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
   const rangeText = (a: number, b: number) => { const x = clockText(a), y = clockText(b); return `${x.slice(-2) === y.slice(-2) && x !== 'midnight' ? x.slice(0, -3) : x} to ${y}`; };
 
   // A rough time during summer time: a two-hour block by the clock covers two Bazi hours once the clock change is taken off.
-  function roughNotice(c: any, about: string) {
+  const dstText = (placeLabel: string) => `Summer time/daylight saving time was in effect in ${placeLabel.includes('/') ? 'your birthplace' : esc(placeLabel.split(',')[0])} when you were born. Your birth chart adjusts for it automatically`;
+  function roughNotice(c: any, about: string, placeLabel: string) {
     const gave = `You gave a rough time, ${esc(aboutText(about))}.`;
     const dst = c.notices.find((n: any) => n.code === 'dst_removed');
     const single = about[0] === 't', mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -382,20 +383,20 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
     const edge = `If you were born a little before or after that, your ${both ? 'day and hour pillars' : 'hour pillar'} could change.`;
     if (!shift) return `${gave} ${edge}`;
     const start = single ? Number(about.slice(1, 3)) * 60 : BLOCK[about] * 60, end = start + (single ? 60 : 120);
-    const std = `Summer time was in effect, so that was ${rangeText(start - shift, end - shift)} standard time${start < shift ? ' the night before' : ''}`;
-    if (single || shift > 60) return `${gave} ${std}, and we used that. ${edge}`;
+    const std = `${dstText(placeLabel)}, so we read that as ${rangeText(start - shift, end - shift)} standard time${start < shift ? ' the night before' : ''}`;
+    if (single || shift > 60) return `${gave} ${std}. ${edge}`;
     const used = c.pillars[3].branch.char, order = '子丑寅卯辰巳午未申酉戌亥', other = order[(order.indexOf(used) + 11) % 12];
     return `${gave} ${std}. That covers two Bazi hours, <span class="zh">${other}</span> and <span class="zh">${used}</span>. We used <span class="zh">${used}</span>. If you were born before ${clockText(start + shift)}, enter ${clockText(start + shift / 2)} to see the <span class="zh">${other}</span> chart, because your pattern and favorable elements could be different.`;
   }
 
-  function notices(c: any, about: string) {
+  function notices(c: any, about: string, placeLabel: string) {
     const out: string[] = [];
-    if (about) out.push(roughNotice(c, about));
+    if (about) out.push(roughNotice(c, about, placeLabel));
     for (const n of c.notices) {
       if (n.code === 'unknown_time') out.push(c.favorable
         ? 'No birth time, so your chart has three pillars. We tried all twelve possible hours, and they agree on your favorable elements.'
         : `No birth time, so your chart has three pillars. Your favorable elements depend on the hour. ${ADD_TIME}`);
-      if (n.code === 'dst_removed' && !about) out.push(`Summer time was in effect, so we used ${esc(n.standardTime.slice(11, 16))} standard time. Every Bazi chart is worked out this way.`);
+      if (n.code === 'dst_removed' && !about) out.push(`${dstText(placeLabel)}, using ${niceTime(n.standardTime.slice(11, 16))} standard time.`);
       if (about && (n.code === 'nonexistent_time' || n.code === 'ambiguous_time')) continue; // the middle of a block isn't a time they gave
       if (n.code === 'nonexistent_time') out.push('That clock time didn’t exist on your birth date, because the clocks jumped forward that night. Please double-check your time.');
       if (n.code === 'ambiguous_time') out.push('That clock time happened twice on your birth date, because the clocks went back. We used the first one.');
@@ -503,7 +504,7 @@ const years = Array.from({ length: 2026 - 1901 + 1 }, (_, i) => 2026 - i);
       ${zh(l.stem)}${zh(l.branch)}
       <span class="soft">${esc(list(cycleEls(l)))}</span>${cycleLabel(l) ? `<span class="fit ${cycleKind(l)}">${cycleLabel(l)}</span>` : ''}${l.current ? '<em>Now</em>' : ''}</li>`).join('');
 
-    const ns = notices(c, about);
+    const ns = notices(c, about, placeLabel);
     const when = about ? `about ${aboutText(about)}` : req.time ? niceTime(req.time) : 'time unknown';
     const now = c.luck.pillars.find((l: any) => l.current);
     result.innerHTML = `<div class="wrap">
