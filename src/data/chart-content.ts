@@ -55,12 +55,13 @@ export const BRING_IN: Record<Element, { season: string; places: string[]; activ
 
 export const BRING_IN_NOTE = 'These are traditional associations, offered for fun and reflection. They aren\u2019t promises.';
 
-// Strong or light, by the rule 得令 / 得地 / 得势, two of three = strong (12-wangshuai §3). The page shows only the answer.
+// Well-supported or under-supported (身強 / 身弱, house names from the translation glossary), by the rule
+// 得令 / 得地 / 得势, two of three = well-supported (12-wangshuai §3). The page shows only the answer.
 export const STRENGTH = {
-  strong: { title: 'Your chart runs strong', body: '' },
-  weak: { title: 'Your chart runs light', body: '' },
+  strong: { title: 'Your Day Master is well-supported', body: '' },
+  weak: { title: 'Your Day Master is under-supported', body: '' },
   unknown: {
-    title: 'Strong or light? It depends on your birth hour',
+    title: 'Well-supported or under-supported? It depends on your birth hour',
     body: 'Without a birth time we tried all twelve possible hours, and they don\u2019t agree. Add your time, even a rough one, to see your favorable elements.',
   },
 };
